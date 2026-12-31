@@ -24,7 +24,7 @@ function initialLang(): Lang {
 }
 
 /* A short fake loader driven by the real aurora: the outlined wordmark fills with aurora colours from
-   the bottom up while the 3D aurora behind it grows from nothing (curtains rise from the horizon and flow toward you), then the loader fades
+   left to right while the 3D aurora behind it grows from nothing (curtains rise from the horizon and flow toward you), then the loader fades
    out and the hero title rises in. Skipped with reduced motion
    (index.html only sets data-loading when motion is allowed). */
 function Loader({ out, onFilled }: { out: boolean; onFilled: () => void }) {
@@ -37,7 +37,7 @@ function Loader({ out, onFilled }: { out: boolean; onFilled: () => void }) {
       const k = Math.min(1, (now - t0) / T);
       const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       intro.p = e;
-      if (fill.current) fill.current.style.clipPath = `inset(${((1 - e) * 100).toFixed(1)}% 0 0 0)`;
+      if (fill.current) fill.current.style.clipPath = `inset(0 ${((1 - e) * 100).toFixed(1)}% 0 0)`;
       if (k < 1) raf = requestAnimationFrame(f); else onFilled();
     };
     raf = requestAnimationFrame(f);
