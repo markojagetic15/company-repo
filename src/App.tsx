@@ -185,9 +185,9 @@ function Cursor({ label }: { label: string }) {
   );
 }
 
-/** The cursor is a light. A fixed field of dots covers the page; the dots near the pointer swell
-    and glow warm, shading to green farther out, and are pushed gently aside. A soft glow follows the
-    pointer over everything, so cards and text catch it too. Scrolling drifts the dot field. Drawn
+/** The cursor is a light. A fixed starfield covers the page; stars near the pointer brighten and
+    swell with a cool white glow. A soft glow follows the pointer over everything, so cards and text
+    catch it too. Scrolling drifts the stars at different speeds, so they have depth. Drawn
     only while something is changing. Reduced motion and touch get the still, unlit field. */
 function LightField() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -199,8 +199,9 @@ function LightField() {
     const root = document.documentElement;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const GAP = 34, REACH = 260;
+    const REACH = 220;
     let w = 0, h = 0, raf = 0;
+    let stars: { x: number; y: number; d: number; r: number }[] = [];
     let tx = -1000, ty = -1000, mx = tx, my = ty, lastY = -1;
 
     const size = () => {
@@ -209,6 +210,7 @@ function LightField() {
       canvas.width = w * dpr; canvas.height = h * dpr;
       canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      stars = Array.from({ length: Math.round((w * h) / 2600) }, () => ({ x: Math.random() * w, y: Math.random() * h, d: 0.25 + Math.random() * 0.75, r: 0.5 + Math.random() * 0.9 }));
       kick();
     };
 
@@ -219,27 +221,16 @@ function LightField() {
       root.style.setProperty("--ly", `${my.toFixed(1)}px`);
       const sy = window.scrollY;
       ctx.clearRect(0, 0, w, h);
-      const off = (((-sy * 0.16) % GAP) + GAP) % GAP;
-      for (let gy = -GAP + off; gy < h + GAP; gy += GAP) {
-        for (let gx = GAP / 2; gx < w + GAP; gx += GAP) {
-          const dx = gx - mx, dy = gy - my;
-          const d = Math.hypot(dx, dy);
-          const near = d < REACH ? 1 - d / REACH : 0;
-          const push = near * near * 16;
-          const px = d > 0.1 ? gx + (dx / d) * push : gx;
-          const py = d > 0.1 ? gy + (dy / d) * push : gy;
-          ctx.beginPath();
-          ctx.arc(px, py, 1.3 + near * 3.2, 0, Math.PI * 2);
-          if (near > 0.02) {
-            // Warm at the centre of the light, green at its edge.
-            const k = near * near;
-            const r = Math.round(94 + (255 - 94) * k), g = Math.round(242 - (242 - 205) * k), b = Math.round(180 - (180 - 120) * k);
-            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${0.16 + near * 0.8})`;
-          } else {
-            ctx.fillStyle = "rgba(190, 205, 255, 0.14)";
-          }
-          ctx.fill();
-        }
+      for (const st of stars) {
+        const y = (((st.y - sy * st.d * 0.14) % h) + h) % h;
+        const d = Math.hypot(st.x - mx, y - my);
+        const near = d < REACH ? 1 - d / REACH : 0;
+        const k = near * near;
+        const a = Math.min(1, 0.18 + st.d * 0.4 + k * 0.5);
+        ctx.beginPath();
+        ctx.arc(st.x, y, st.r + k * 1.6, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${Math.round(200 - 20 * k)}, ${Math.round(215 + 40 * k)}, ${Math.round(255 - 10 * k)}, ${a})`;
+        ctx.fill();
       }
       lastY = sy;
       if (Math.abs(tx - mx) + Math.abs(ty - my) > 0.5) raf = requestAnimationFrame(draw);
@@ -339,8 +330,9 @@ function Hero({ t }: { t: Copy }) {
   );
 }
 
-/* An aurora made of points. Three curtains hang at different depths; every point sits on a vertical
-   ray, so the curtains read as streaks of light that ripple and shimmer. It fills the hero, turns
+/* An aurora made of points, in real 3D. Five curtains snake from the far horizon to the front and
+   slowly flow toward you; every point sits on a vertical ray, so they read as streaks of light that
+   ripple and shimmer, big and close in front and fine and hazy far away. It fills the hero, turns
    a little with the pointer, and the cursor is a light: points near it scatter and burn amber.
    Raw WebGL, additive points. Pauses off screen; one still frame for reduced motion; a CSS glow
    if WebGL is unavailable. */
@@ -349,34 +341,40 @@ attribute vec3 a0; attribute float aR;
 uniform float uTime, uAsp, uPx; uniform vec2 uMouse, uRot;
 varying vec3 vCol; varying float vA;
 void main(){
-  float u = a0.x, v = a0.y, k = a0.z, t = uTime;
-  float curve = sin(u * 1.7 + k * 2.1 + t * 0.25) * 0.5 + sin(u * 3.1 - t * 0.35 + k) * 0.2;
-  float ripple = sin(u * 5.0 + t * 0.8 + k * 1.3) * 0.08 + sin(u * 11.0 - t * 1.1 + aR) * 0.03;
+  float t = uTime, v = a0.y, k = a0.z;
+  // The curtains run from far away to the front, and slowly flow toward you.
+  float uu = fract(a0.x + t * 0.010);
+  float zc = mix(30.0, 1.7, pow(uu, 0.62));
+  float path = (k - 2.0) * 3.0 + sin(zc * 0.27 + k * 1.7 + t * 0.15) * 1.9 + sin(zc * 0.11 + k * 0.9 - t * 0.08) * 2.6;
+  float base = -0.35 + sin(zc * 0.38 + k * 2.3 + t * 0.25) * 0.4;
   vec3 p;
-  p.x = u * 2.4 + sin(v * 3.0 + t * 0.6 + k) * 0.14 * v;
-  p.y = (v - 0.3) * 1.7 + curve * 0.5 + sin(u * 2.3 + k * 1.9 + t * 0.3) * 0.22 + ripple * (0.3 + v);
-  p.z = (k - 1.0) * 0.9 + curve;
-  float ca = cos(uRot.x), sa = sin(uRot.x); p.xz = mat2(ca, -sa, sa, ca) * p.xz;
-  float cb = cos(uRot.y), sb = sin(uRot.y); p.yz = mat2(cb, -sb, sb, cb) * p.yz;
-  float z = p.z + 3.4;
-  vec2 s = p.xy / z * 2.2; s.x /= uAsp; s.y += 0.3;
+  p.x = path + sin(v * 4.0 + zc * 0.8 - t * 0.9 + k) * 0.28 * v + sin(zc * 1.3 + t * 0.5) * 0.05;
+  p.y = base + v * 4.2;
+  p.z = zc;
+  p.x -= uRot.x; p.y -= uRot.y;
+  vec2 s = p.xy / p.z * 1.7; s.x /= uAsp; s.y -= 0.3;
   vec2 d = s - uMouse; d.x *= uAsp;
   float dist = length(d);
   float lit = exp(-dist * dist * 9.0);
   vec2 dir = d / (dist + 0.0001);
   s += vec2(dir.x / uAsp, dir.y) * lit * 0.07;
   gl_Position = vec4(s, 0.0, 1.0);
-  vec3 g = vec3(0.37, 0.95, 0.71), tl = vec3(0.22, 0.82, 0.86), vi = vec3(0.66, 0.55, 1.0), mg = vec3(0.95, 0.5, 0.85);
-  vec3 base = mix(g, tl, smoothstep(0.0, 0.35, v));
-  base = mix(base, vi, smoothstep(0.3, 0.75, v));
-  base = mix(base, mg, smoothstep(0.8, 1.0, v) * 0.7);
-  float shimmer = 0.55 + 0.45 * sin(u * 55.0 + t * 1.6 + k * 2.0);
-  float depth = clamp(1.0 - (z - 2.5) / 2.0, 0.0, 1.0);
-  vCol = mix(base, vec3(1.0, 0.8, 0.42), lit);
-  vA = (0.12 + 0.88 * pow(1.0 - v, 1.3)) * shimmer * (0.45 + 0.55 * depth) * 0.9 + lit * 0.9;
-  float haze = step(0.88, aR);
-  vA *= mix(1.0, 0.16, haze);
-  gl_PointSize = uPx * (1.0 + lit * 1.8) * (2.2 / z) * (0.6 + aR * 0.8) * mix(1.0, 6.0, haze);
+  float g = clamp(v + (k - 2.0) * 0.10, 0.0, 1.0);
+  vec3 c0 = vec3(0.30, 1.00, 0.60), c1 = vec3(0.10, 0.90, 1.00), c2 = vec3(0.25, 0.50, 1.00), c3 = vec3(0.62, 0.36, 1.00), c4 = vec3(1.00, 0.32, 0.72);
+  vec3 base3 = mix(c0, c1, smoothstep(0.0, 0.25, g));
+  base3 = mix(base3, c2, smoothstep(0.2, 0.5, g));
+  base3 = mix(base3, c3, smoothstep(0.45, 0.75, g));
+  base3 = mix(base3, c4, smoothstep(0.7, 1.0, g));
+  base3 = mix(base3, vec3(0.3, 0.4, 0.95), (1.0 - uu) * 0.3);
+  float fade = smoothstep(0.0, 0.10, uu) * (1.0 - smoothstep(0.90, 1.0, uu));
+  float shimmer = 0.55 + 0.45 * sin(a0.x * 977.0 + t * 1.4 + k * 2.0);
+  float band = 0.75 + 0.25 * sin(zc * 0.6 - t * 1.2);
+  float edge = 1.0 - smoothstep(0.0, 0.05, v);
+  vCol = mix(base3, vec3(0.9, 1.0, 1.0), lit * 0.8);
+  vA = (0.25 + 0.75 * (1.0 - v) + edge * 0.9) * shimmer * band * fade * 1.0 + lit * 0.9 * fade;
+  float haze = step(0.9, aR);
+  vA *= mix(1.0, 0.22, haze);
+  gl_PointSize = max(1.8, uPx * 7.0 / zc * (0.6 + aR * 0.8) * (1.0 + lit * 1.5)) * mix(1.0, 9.0, haze);
 }`;
 const ORB_FRAG = `
 precision mediump float;
@@ -399,7 +397,7 @@ function Orb() {
     if (!gl) { setFallback(true); return; }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const N = window.innerWidth < 700 ? 30000 : 80000;
+    const N = window.innerWidth < 700 ? 45000 : 120000;
 
     const compile = (type: number, src: string) => { const o = gl.createShader(type)!; gl.shaderSource(o, src); gl.compileShader(o); return o; };
     const prog = gl.createProgram()!;
@@ -411,9 +409,9 @@ function Orb() {
 
     const A0 = new Float32Array(N * 3), AR = new Float32Array(N);
     for (let i = 0; i < N; i++) {
-      const k = Math.floor(Math.random() * 3);
-      const u = (Math.floor(Math.random() * 260) / 260) * 2 - 1 + (Math.random() - 0.5) * 0.006;
-      const v = Math.pow(Math.random(), 1.5);
+      const k = Math.floor(Math.random() * 5);
+      const u = Math.floor(Math.random() * 520) / 520 + Math.random() * 0.0006;
+      const v = Math.pow(Math.random(), 1.3);
       A0.set([u, v, k], i * 3);
       AR[i] = Math.random();
     }
@@ -450,7 +448,7 @@ function Orb() {
       gl.uniform1f(uTime, t); gl.uniform1f(uAsp, w / h);
       gl.uniform1f(uPx, 3.4 * dpr * Math.min(1.3, Math.max(0.7, w / dpr / 1400)));
       gl.uniform2f(uMouse, mx, my);
-      gl.uniform2f(uRot, rx + Math.sin(t * 0.1) * 0.08, -0.12 + ry);
+      gl.uniform2f(uRot, rx + Math.sin(t * 0.12) * 0.5, ry);
       gl.drawArrays(gl.POINTS, 0, N);
       if (!reduce && visible) raf = requestAnimationFrame(frame);
     };
@@ -458,8 +456,8 @@ function Orb() {
       const r = box.getBoundingClientRect();
       tmx = ((e.clientX - r.left) / r.width) * 2 - 1;
       tmy = 1 - ((e.clientY - r.top) / r.height) * 2;
-      trx = Math.max(-1, Math.min(1, tmx)) * 0.22;
-      try_ = Math.max(-1, Math.min(1, tmy)) * -0.1;
+      trx = Math.max(-1, Math.min(1, tmx)) * 1.2;
+      try_ = Math.max(-1, Math.min(1, tmy)) * 0.35;
     };
     const io = new IntersectionObserver(([en]) => {
       visible = en.isIntersecting;
