@@ -23,13 +23,12 @@ function initialLang(): Lang {
   return navigator.language.toLowerCase().startsWith("hr") ? "hr" : "en";
 }
 
-/* A short fake loader driven by the real aurora: while the progress line fills, the 3D aurora behind
-   it grows from nothing (curtains rise from the horizon and flow toward you), then the loader fades
+/* A short fake loader driven by the real aurora: the outlined wordmark fills with aurora colours from
+   the bottom up while the 3D aurora behind it grows from nothing (curtains rise from the horizon and flow toward you), then the loader fades
    out and the hero title rises in. Skipped with reduced motion
    (index.html only sets data-loading when motion is allowed). */
 function Loader({ out, onFilled }: { out: boolean; onFilled: () => void }) {
-  const bar = useRef<HTMLElement>(null);
-  const num = useRef<HTMLSpanElement>(null);
+  const fill = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const T = Number(new URLSearchParams(location.search).get("loaderMs")) || 3800, t0 = performance.now();
@@ -38,8 +37,7 @@ function Loader({ out, onFilled }: { out: boolean; onFilled: () => void }) {
       const k = Math.min(1, (now - t0) / T);
       const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       intro.p = e;
-      if (bar.current) bar.current.style.transform = `scaleX(${e})`;
-      if (num.current) num.current.textContent = String(Math.round(e * 100));
+      if (fill.current) fill.current.style.clipPath = `inset(${((1 - e) * 100).toFixed(1)}% 0 0 0)`;
       if (k < 1) raf = requestAnimationFrame(f); else onFilled();
     };
     raf = requestAnimationFrame(f);
@@ -49,11 +47,10 @@ function Loader({ out, onFilled }: { out: boolean; onFilled: () => void }) {
   return (
     <div className={out ? "loader out" : "loader"} role="status" aria-label="Loading">
       <div className="loaderIn">
-        <p className="loaderMark">{brand.name}</p>
-        <div className="loaderRow">
-          <span className="loaderLine"><i ref={bar} /></span>
-          <span className="loaderNum" ref={num}>0</span>
-        </div>
+        <p className="loaderMark" aria-hidden="true">
+          <span className="lmFill" ref={fill}>{brand.name}</span>
+          <span className="lmOut">{brand.name}</span>
+        </p>
       </div>
     </div>
   );
