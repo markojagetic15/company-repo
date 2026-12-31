@@ -1,0 +1,248 @@
+import brand from "../brand.json";
+
+export type Lang = "en" | "hr";
+
+const en = {
+  nav: { work: "Work", services: "Services", process: "How it works", about: "About", contact: "Contact", cta: "Start a project", menu: "Menu", close: "Close", skip: "Skip to content", home: "Back to top" },
+  hero: {
+    title: "Web software and websites that keep working after launch.",
+    lead: `${brand.name} is a one-person studio in Zagreb. I build for remote teams and for small businesses, and I run my own products in production.`,
+    primary: "Start a project",
+    secondary: "See the work",
+    meta: "Zagreb, Croatia, UTC+1. I work in English and Croatian.",
+  },
+  services: {
+    title: "What I do",
+    lead: "Two kinds of work, with the same standard behind both.",
+    teams: {
+      title: "Engineering for remote teams",
+      body: "Full-stack contract work for product teams: new features, legacy migrations and real-time apps.",
+      points: [
+        "React, Next.js and Vue 3 on TypeScript",
+        "Node.js and NestJS with PostgreSQL and Redis",
+        "Legacy modernization with zero-downtime rollouts",
+        "Full-time, part-time or fixed-scope",
+      ],
+      cta: "Discuss a contract",
+      subject: "Remote contract",
+    },
+    business: {
+      title: "Websites for small businesses",
+      body: "A website that does a job for your business, not only a page that exists.",
+      points: [
+        "Booking and enquiry forms that land in your inbox",
+        "An admin area where you change prices and content yourself",
+        "Hosting, backups and updates handled for you",
+        "Croatian and English versions",
+      ],
+      cta: "Ask about a website",
+      subject: "Website for my business",
+    },
+  },
+  work: {
+    title: "Work",
+    lead: "Three live projects I built and run.",
+    own: "Own product",
+    client: "Client work",
+    visit: "Visit",
+    projects: [
+      {
+        id: "proarda",
+        name: "proarda",
+        kind: "Real-time collaborative workspace",
+        own: true,
+        summary: "Documents, an infinite canvas and Kanban boards in one page tree, edited live by several people at once.",
+        facts: [
+          "Conflict-free live editing with Yjs CRDTs over WebSockets, so two people can type in the same paragraph without overwriting each other.",
+          "NestJS and PostgreSQL back end with Redis, per-page sharing permissions and comment threads.",
+          "Built and run solo: Docker, TLS, rate limiting and nightly verified backups.",
+        ],
+      },
+      {
+        id: "udomi",
+        name: "Udomi me",
+        kind: "Pet adoption platform for Croatia",
+        own: true,
+        summary: "A free platform with listings, messaging between adopters and owners, shelter profiles and moderation.",
+        facts: [
+          "NestJS and TypeORM API over PostgreSQL, with a React front end in Croatian and English.",
+          "Messaging, notifications, shelter profiles and an admin panel behind two-factor login.",
+          "Production hardening: JWT in httpOnly cookies, Google sign-in, per-route rate limits and GDPR tooling.",
+        ],
+      },
+      {
+        id: "kdrive",
+        name: "K-Drive",
+        kind: "Website and admin for a car workshop",
+        own: false,
+        summary: "A website with an online booking form and an admin area where the owner edits prices and content.",
+        facts: [
+          "Booking requests go straight to the owner's email.",
+          "Price lists publish themselves as CSV and XML when prices change.",
+          "React, Node.js and PostgreSQL, hosted and backed up by me.",
+        ],
+      },
+    ],
+  },
+  process: {
+    title: "How a website project works",
+    steps: [
+      { title: "We talk", body: "You tell me what the business needs. I ask about customers, services and what should happen when someone visits." },
+      { title: "You see a draft", body: "Before you commit, you get a working draft of your own page to react to." },
+      { title: "Launch and care", body: "I publish it on a fast, secure host, set up your domain and contact forms, and keep it backed up and updated." },
+    ],
+  },
+  about: {
+    title: "Who is behind it",
+    body: "I'm Marko Jagetić, a full-stack engineer in Zagreb. Since 2022 I have worked on large production systems, including Croatia's largest classifieds marketplace and a fraud-detection platform. Outside work I build and host my own products.",
+    link: "Full portfolio and work history",
+    alt: "Marko Jagetić",
+  },
+  contact: {
+    title: "Tell me what you need",
+    lead: "Email reaches me fastest. The form opens a ready email in your mail app.",
+    name: "Name",
+    email: "Your email",
+    kind: "What for",
+    kindOptional: "(optional)",
+    choose: "Choose one",
+    kinds: ["Remote contract", "Website for my business", "Something else"],
+    message: "Message",
+    send: "Send email",
+    direct: "Or email directly",
+    errName: "Write your name.",
+    errEmail: "Write an email I can reply to.",
+    errMessage: "Write a message, even a short one.",
+    sentTitle: "Your email is ready in your mail app",
+    sentBody: (email: string) => `Press send there and it reaches me. If nothing opened, write to ${email} directly.`,
+    again: "Write another",
+    copy: "Copy",
+    copied: "Copied",
+    mailSubject: "Project enquiry",
+  },
+  footer: { by: "By Marko Jagetić", top: "Back to top" },
+};
+
+const hr: typeof en = {
+  nav: { work: "Radovi", services: "Usluge", process: "Kako radim", about: "O meni", contact: "Kontakt", cta: "Pokrenimo projekt", menu: "Izbornik", close: "Zatvori", skip: "Preskoči na sadržaj", home: "Na vrh" },
+  hero: {
+    title: "Web aplikacije i stranice koje rade i nakon lansiranja.",
+    lead: `${brand.name} je jednočlani studio iz Zagreba. Radim za udaljene timove i za mala poduzeća, a vlastite proizvode sam vodim u produkciji.`,
+    primary: "Pokrenimo projekt",
+    secondary: "Pogledaj radove",
+    meta: "Zagreb, Hrvatska, UTC+1. Radim na hrvatskom i engleskom.",
+  },
+  services: {
+    title: "Što radim",
+    lead: "Dvije vrste posla, isti standard iza obje.",
+    teams: {
+      title: "Inženjering za udaljene timove",
+      body: "Full-stack ugovorni rad za produktne timove: nove funkcionalnosti, migracije starih sustava i aplikacije u stvarnom vremenu.",
+      points: [
+        "React, Next.js i Vue 3 na TypeScriptu",
+        "Node.js i NestJS uz PostgreSQL i Redis",
+        "Modernizacija starih sustava uz isporuku bez zastoja",
+        "Puno radno vrijeme, pola radnog vremena ili fiksni opseg",
+      ],
+      cta: "Razgovarajmo o suradnji",
+      subject: "Ugovorni rad na daljinu",
+    },
+    business: {
+      title: "Web stranice za mala poduzeća",
+      body: "Stranica koja radi posao za vaše poslovanje, a ne samo postoji.",
+      points: [
+        "Obrasci za rezervacije i upite koji stižu izravno u vaš e-mail",
+        "Administracija u kojoj sami mijenjate cijene i sadržaj",
+        "Hosting, sigurnosne kopije i ažuriranja preuzimam ja",
+        "Hrvatska i engleska verzija",
+      ],
+      cta: "Pitajte za web stranicu",
+      subject: "Web stranica za moje poslovanje",
+    },
+  },
+  work: {
+    title: "Radovi",
+    lead: "Tri projekta u produkciji koje sam izradio i vodim.",
+    own: "Vlastiti proizvod",
+    client: "Rad za klijenta",
+    visit: "Otvori",
+    projects: [
+      {
+        id: "proarda",
+        name: "proarda",
+        kind: "Suradnički radni prostor u stvarnom vremenu",
+        own: true,
+        summary: "Dokumenti, beskonačno platno i Kanban ploče u jednom stablu stranica, koje više osoba uređuje istovremeno.",
+        facts: [
+          "Uređivanje bez sukoba pomoću Yjs CRDT-a preko WebSocketa: dvoje ljudi može tipkati u istom odlomku bez prepisivanja tuđeg rada.",
+          "NestJS i PostgreSQL pozadina s Redisom, dozvolama dijeljenja po stranici i nitima komentara.",
+          "Izrađeno i vođeno samostalno: Docker, TLS, ograničenje zahtjeva i noćne provjerene sigurnosne kopije.",
+        ],
+      },
+      {
+        id: "udomi",
+        name: "Udomi me",
+        kind: "Platforma za udomljavanje ljubimaca u Hrvatskoj",
+        own: true,
+        summary: "Besplatna platforma s oglasima, porukama između udomitelja i vlasnika, profilima skloništa i moderacijom.",
+        facts: [
+          "NestJS i TypeORM API nad PostgreSQL-om, uz React sučelje na hrvatskom i engleskom.",
+          "Poruke, obavijesti, profili skloništa i administracija uz dvofaktorsku prijavu.",
+          "Zaštita za produkciju: JWT u httpOnly kolačićima, prijava putem Googlea, ograničenja zahtjeva po ruti i alati za GDPR.",
+        ],
+      },
+      {
+        id: "kdrive",
+        name: "K-Drive",
+        kind: "Web stranica i administracija za autoservis",
+        own: false,
+        summary: "Web stranica s obrascem za online rezervaciju i administracijom u kojoj vlasnik sam mijenja cijene i sadržaj.",
+        facts: [
+          "Zahtjevi za rezervaciju stižu izravno vlasniku na e-mail.",
+          "Cjenici se sami objavljuju kao CSV i XML kad se promijene cijene.",
+          "React, Node.js i PostgreSQL, hosting i sigurnosne kopije vodim ja.",
+        ],
+      },
+    ],
+  },
+  process: {
+    title: "Kako teče projekt web stranice",
+    steps: [
+      { title: "Razgovaramo", body: "Kažete mi što poslovanje treba. Pitam o kupcima, uslugama i što se treba dogoditi kad netko posjeti stranicu." },
+      { title: "Vidite nacrt", body: "Prije nego se obvežete, dobivate funkcionalni nacrt vlastite stranice na koji možete reagirati." },
+      { title: "Lansiranje i briga", body: "Objavljujem stranicu na brzom i sigurnom hostingu, postavljam domenu i obrasce za kontakt te brinem o sigurnosnim kopijama i ažuriranjima." },
+    ],
+  },
+  about: {
+    title: "Tko stoji iza",
+    body: "Ja sam Marko Jagetić, full-stack inženjer iz Zagreba. Od 2022. radim na velikim produkcijskim sustavima, među kojima su najveći hrvatski oglasnik i platforma za otkrivanje prijevara. Uz posao gradim i hostam vlastite proizvode.",
+    link: "Cijeli portfelj i radno iskustvo",
+    alt: "Marko Jagetić",
+  },
+  contact: {
+    title: "Recite što trebate",
+    lead: "E-mail me najbrže dosegne. Obrazac otvara pripremljenu poruku u vašem e-mail programu.",
+    name: "Ime",
+    email: "Vaš e-mail",
+    kind: "Za što",
+    kindOptional: "(neobavezno)",
+    choose: "Odaberite",
+    kinds: ["Ugovorni rad na daljinu", "Web stranica za moje poslovanje", "Nešto drugo"],
+    message: "Poruka",
+    send: "Pošalji e-mail",
+    direct: "Ili pošaljite e-mail izravno",
+    errName: "Upišite ime.",
+    errEmail: "Upišite e-mail na koji mogu odgovoriti.",
+    errMessage: "Upišite poruku, makar kratku.",
+    sentTitle: "Vaš je e-mail spreman u e-mail programu",
+    sentBody: (email: string) => `Pritisnite pošalji i stiže mi. Ako se ništa nije otvorilo, pišite izravno na ${email}.`,
+    again: "Napiši novu",
+    copy: "Kopiraj",
+    copied: "Kopirano",
+    mailSubject: "Upit za projekt",
+  },
+  footer: { by: "Marko Jagetić", top: "Na vrh" },
+};
+
+export const copy = { en, hr };
+export type Copy = typeof en;
