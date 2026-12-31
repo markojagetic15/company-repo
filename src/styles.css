@@ -105,9 +105,7 @@ main, .footer { position: relative; z-index: 1; }
 
 /* ---- Hero: the pinned frame with the project layers ---- */
 .hero { padding-top: calc(var(--nav-h) + clamp(32px, 3vw, 40px)); overflow-x: clip; }
-.heroGrid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 72px); align-items: start; min-height: 190vh; }
-.heroGrid > * { position: sticky; top: calc(var(--nav-h) + 28px); align-self: start; }
-.heroGrid > :first-child { padding-top: clamp(0px, 15vh, 150px); }
+.heroGrid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 5vw, 72px); align-items: center; min-height: calc(100vh - var(--nav-h) - 60px); padding-bottom: 48px; }
 .hero h1, .lead, .meta { text-shadow: 0 2px 28px rgba(5, 8, 22, 0.75); }
 .hero h1 { font-size: clamp(44px, 6.4vw, 92px); letter-spacing: -0.04em; line-height: 0.98; max-width: 14ch; }
 .lead { margin-top: 24px; font-size: clamp(19px, 1.7vw, 22px); line-height: 1.5; color: var(--muted); max-width: 44ch; }
@@ -115,70 +113,30 @@ main, .footer { position: relative; z-index: 1; }
 .meta { margin-top: 22px; font-size: 15px; color: var(--muted-2); }
 @media (max-width: 900px) {
   .heroGrid { grid-template-columns: 1fr; min-height: 0; }
-  .heroGrid > * { position: static; }
-  .heroGrid > :first-child { padding-top: 0; }
-  .heroArt { max-width: 480px; margin-bottom: 40px; }
 }
 @media (max-height: 700px) { .hero h1 { font-size: clamp(40px, 5.2vw, 72px); } }
 
-/* The layers are the projects. --sp (0 to 1) is scroll progress through the hero; --spread is how far
-   the layers are fanned (usually --sp, but 0 at Contact so they collapse into one stack).
-   --pitch and --yaw turn the whole scene; each section sets them. */
-.heroArt { position: relative; aspect-ratio: 1 / 1; max-width: 600px; margin-inline: auto; width: 100%; }
-.stage {
-  --px: 0; --py: 0; --sp: 0;
-  --spread: var(--sp);
-  --pitch: calc(62deg - var(--sp) * 26deg);
-  --yaw: calc(-38deg + var(--sp) * 24deg);
-  position: absolute; inset: 0; perspective: 1700px; pointer-events: none;
+/* The showcase: one big screen, tilted toward the pointer, with light sliding across the glass. */
+.showcase { width: 100%; }
+.screenWrap { perspective: 1600px; }
+.screen {
+  --rx: 12deg; --ry: -8deg; --gx: 50%; --gy: 30%;
+  position: relative; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden;
+  background: var(--card); border: 1px solid rgba(238, 242, 255, 0.3);
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 420ms var(--ease-out);
+  box-shadow: 0 50px 90px -30px rgba(0, 0, 0, 0.8), 0 0 120px -24px rgba(94, 242, 180, 0.4);
 }
-.stage.fixed { position: fixed; inset: auto; left: 0; top: 0; transform-origin: 0 0; z-index: 45; }
-.stage.docked { transition: transform 750ms var(--ease-out); }
-.stage[data-view="services"] { --pitch: 44deg; --yaw: 20deg; }
-.stage[data-view="work"] { --pitch: 40deg; --yaw: -16deg; }
-.stage[data-view="process"], .stage[data-view="about"] { --pitch: 46deg; --yaw: -4deg; }
-.stage[data-view="contact"] { --spread: 0; --pitch: 58deg; --yaw: -34deg; }
-
-.scene {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  transform-style: preserve-3d;
-  transform: rotateX(calc(var(--pitch) - var(--py) * 6deg)) rotateZ(calc(var(--yaw) + var(--px) * 8deg));
-  transition: transform 520ms var(--ease-out);
-}
-.spin { position: relative; width: 74%; aspect-ratio: 16 / 10; transform-style: preserve-3d; }
-/* Ground shadow, kept below the lowest layer. */
-.spin::before { content: ""; position: absolute; inset: 6%; border-radius: 16px; background: rgba(94, 242, 180, 0.38); filter: blur(34px); transform: translateZ(calc(-120px * (0.28 + var(--spread) * 1.5) - 60px)); transition: transform 520ms var(--ease-out); }
-
-.plate {
-  --ox: 0px;
-  position: absolute; inset: 0; display: block; border-radius: 14px; pointer-events: auto; text-decoration: none; cursor: pointer;
-  background: var(--card); border: 2px solid rgba(238, 242, 255, 0.42);
-  transform-style: preserve-3d;
-  transform: translate3d(var(--ox), 0, calc(var(--z) * (0.28 + var(--spread) * 1.5)));
-  transition: transform 520ms var(--ease-out), opacity 400ms ease;
-  animation: spread 1200ms var(--ease-out) var(--d) backwards;
-}
-@keyframes spread { from { transform: translate3d(0, 0, 0); opacity: 0; } }
-/* Edge thickness: two dark slabs just under the face. */
-.plate::before, .plate::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; background: #2a3a7c; }
-.plate::before { transform: translateZ(-3px); }
-.plate::after { transform: translateZ(-7px); background: #17214e; }
-.plateImg { position: absolute; inset: 0; overflow: hidden; border-radius: 12px; background: var(--card); }
-.plateImg img { width: 100%; height: 100%; object-fit: cover; object-position: top left; transform: translate3d(calc(var(--px) * -9px), calc(var(--py) * -6px), 0) scale(1.07); transition: transform 380ms var(--ease-out); }
-/* A sheen that slides across the face as you move. */
-.glare { position: absolute; inset: 0; border-radius: 12px; pointer-events: none; transform: translateZ(1px); background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.5) 48%, transparent 66%); background-size: 260% 100%; background-position: calc(50% + var(--px) * 55% - var(--py) * 18%) 0; opacity: 0.55; mix-blend-mode: soft-light; }
-.plateName { position: absolute; left: 12px; bottom: 12px; padding: 4px 12px; border-radius: 999px; background: var(--card-2); color: var(--text); border: 1px solid var(--line); font-size: 15px; font-weight: 800; letter-spacing: -0.01em; transform: translateZ(26px); }
-.plate:first-child .plateName { background: var(--sun); color: var(--ink); border-color: var(--sun); }
-@media (hover: hover) and (pointer: fine) { .plate:hover { --ox: 54px; } }
-
-/* In Work the layer of the project being read slides out and the others recede. */
-.stage[data-view="work"][data-active="0"] .plate:nth-child(1),
-.stage[data-view="work"][data-active="1"] .plate:nth-child(2),
-.stage[data-view="work"][data-active="2"] .plate:nth-child(3) { --ox: 62px; }
-.stage[data-view="work"][data-active="0"] .plate:not(:nth-child(1)),
-.stage[data-view="work"][data-active="1"] .plate:not(:nth-child(2)),
-.stage[data-view="work"][data-active="2"] .plate:not(:nth-child(3)) { opacity: 0.5; }
-
+.shot { position: absolute; inset: 0; opacity: 0; transition: opacity 600ms ease; }
+.shot.on { opacity: 1; }
+.shot img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.glare { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(420px circle at var(--gx) var(--gy), rgba(255, 224, 160, 0.28), rgba(255, 224, 160, 0) 60%); mix-blend-mode: soft-light; }
+.tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; }
+.tab { padding: 8px 15px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; transition: background-color 200ms, color 200ms, border-color 200ms; }
+.tab:hover { color: var(--text); border-color: rgba(238, 242, 255, 0.4); }
+.tab.on { background: var(--sun); color: var(--ink); border-color: var(--sun); }
+.tab:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+@media (max-width: 900px) { .screen { transform: none; } }
 
 /* ---- Sections ---- */
 .section { padding-block: clamp(64px, 8vw, 120px); }

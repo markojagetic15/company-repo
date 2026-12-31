@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import brand from "../brand.json";
 import { copy, type Lang, type Copy } from "./i18n";
 
@@ -325,142 +324,77 @@ function Hero({ t }: { t: Copy }) {
           </div>
           <p className="meta">{t.hero.meta}</p>
         </div>
-        <Stack t={t} />
+        <Showcase />
       </div>
     </section>
   );
 }
 
-/* The three floating layers are the projects, and they follow you down the page.
-   In the hero they sit in the pinned frame and fan apart as you scroll. Past the hero the same
-   object lifts out of the frame and docks in a corner (desktop only), where it reacts to the
-   section you are in: it turns toward you in Work and pulls out the layer of the project being
-   read, and it collapses into one stack at Contact. Real 3D (CSS 3D transforms). Mouse-only
-   affordance, so it is hidden from assistive tech; the page works without it. */
-const LAYERS = [
-  { id: "proarda", z: "120px" },
-  { id: "udomi", z: "0px" },
-  { id: "kdrive", z: "-120px" },
+/* One large screen shows each project in turn. It tilts toward the pointer and a patch of light
+   slides across its glass with the cursor. Tabs pick a project; clicking the screen jumps to it. */
+const SHOW = [
+  { id: "proarda", name: "proarda" },
+  { id: "udomi", name: "Udomi me" },
+  { id: "dwell", name: "Dwell Optimal" },
+  { id: "kdrive", name: "K-Drive" },
+  { id: "oa", name: "Omni Academy" },
 ] as const;
 
-const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-
-function Stack({ t }: { t: Copy }) {
-  const holder = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // On wide screens the scene is rendered at page level (a portal) so it can float above every
-  // section; the hero's frame only holds its place. On phones it stays inline in the hero.
-  const [desk, setDesk] = useState(() => !reduce && window.innerWidth >= 900);
-  useEffect(() => {
-    const on = () => setDesk(!reduce && window.innerWidth >= 900);
-    window.addEventListener("resize", on);
-    return () => window.removeEventListener("resize", on);
-  }, [reduce]);
+function Showcase() {
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const box = holder.current, el = stage.current;
-    if (!box || !el) return;
-    if (reduce) { el.style.setProperty("--sp", "0.7"); return; }
+    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setI((n) => (n + 1) % SHOW.length), 4600);
+    return () => window.clearInterval(id);
+  }, [paused, i]);
 
-    const hero = box.closest<HTMLElement>(".hero");
-    let raf = 0;
-    const SECTIONS = ["services", "work", "process", "about", "contact"];
-
-    const update = () => {
-      raf = 0;
-      if (!hero) return;
-      const vw = window.innerWidth, vh = window.innerHeight;
-      const hr = hero.getBoundingClientRect();
-      const run = Math.max(hr.height - vh, vh * 0.8);
-      const scrolled = -hr.top;
-      el.style.setProperty("--sp", clamp01(scrolled / (run * 0.6)).toFixed(4));
-
-      if (!desk) { el.dataset.view = "hero"; return; }
-      const e = clamp01((scrolled - run * 0.55) / (run * 0.45));
-
-      const r = box.getBoundingClientRect();
-      const aw = r.width;
-      const D = Math.min(250, Math.max(180, vw * 0.16));
-
-      // Which section is under the middle of the screen?
-      let view = "hero";
-      if (e >= 1) {
-        view = "services";
-        for (const id of SECTIONS) {
-          const sec = document.getElementById(id);
-          if (!sec) continue;
-          const sr = sec.getBoundingClientRect();
-          if (sr.top <= vh * 0.5 && sr.bottom > vh * 0.5) view = id;
-        }
-      }
-      let active = "-1";
-      if (view === "work") {
-        for (const it of Array.from(document.querySelectorAll<HTMLElement>(".project"))) {
-          const ir = it.getBoundingClientRect();
-          if (ir.top <= vh * 0.5 && ir.bottom > vh * 0.5) active = String(LAYERS.findIndex((l) => `project-${l.id}` === it.id));
-        }
-      }
-      el.dataset.view = view;
-      el.dataset.active = active;
-
-      const ee = e * e * (3 - 2 * e);
-      const dockX = view === "contact" ? 28 : vw - D - 28;
-      const dockY = vh - D - 28;
-      const x = lerp(r.left, dockX, ee), y = lerp(r.top, dockY, ee), sc = lerp(1, D / aw, ee);
-      el.style.visibility = "visible";
-      el.style.width = `${aw}px`;
-      el.style.height = `${aw}px`;
-      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
-      // Once docked, a change of corner (Contact) glides instead of snapping.
-      el.classList.toggle("docked", e >= 1);
+  useEffect(() => {
+    const el = frame.current;
+    if (!el || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const move = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      const near = Math.abs(x) < 1.2 && Math.abs(y) < 1.2;
+      el.style.setProperty("--ry", `${(near ? x : 0) * 16}deg`);
+      el.style.setProperty("--rx", `${12 - (near ? y : 0) * 12}deg`);
+      el.style.setProperty("--gx", `${(x + 0.5) * 100}%`);
+      el.style.setProperty("--gy", `${(y + 0.5) * 100}%`);
     };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-
-    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    let praf = 0;
-    const onMove = (ev: PointerEvent) => {
-      cancelAnimationFrame(praf);
-      praf = requestAnimationFrame(() => {
-        el.style.setProperty("--px", String((ev.clientX / window.innerWidth - 0.5) * 2));
-        el.style.setProperty("--py", String((ev.clientY / window.innerHeight - 0.5) * 2));
-      });
-    };
-    if (fine) window.addEventListener("pointermove", onMove);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      window.removeEventListener("pointermove", onMove);
-      cancelAnimationFrame(raf); cancelAnimationFrame(praf);
-    };
-  }, [desk, reduce]);
-
-  const stageEl = (
-      <div className={desk ? "stage fixed" : "stage"} ref={stage} data-view="hero" aria-hidden="true" style={desk ? { visibility: "hidden" } : undefined}>
-        <div className="scene">
-          <div className="spin">
-            {LAYERS.map((l, i) => {
-              const project = t.work.projects.find((p) => p.id === l.id)!;
-              return (
-                <a key={l.id} href={`#project-${l.id}`} tabIndex={-1} className="plate" style={{ "--z": l.z, "--d": `${i * 90}ms` } as React.CSSProperties}>
-                  <span className="plateImg"><img src={IMAGES[l.id].src} alt="" width={1600} height={1000} decoding="async" /></span>
-                  <span className="glare" />
-                  <span className="plateName">{project.name}</span>
-                </a>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-  );
+    window.addEventListener("pointermove", move);
+    return () => window.removeEventListener("pointermove", move);
+  }, []);
 
   return (
-    <div className="heroArt" ref={holder}>
-      {desk ? createPortal(stageEl, document.body) : stageEl}
+    <div className="showcase" onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)}>
+      <div className="screenWrap">
+        <div className="screen" ref={frame} data-cursor="view">
+          {SHOW.map((p, k) => (
+            <a
+              key={p.id}
+              href={`#project-${p.id}`}
+              className={k === i ? "shot on" : "shot"}
+              tabIndex={k === i ? 0 : -1}
+              aria-hidden={k === i ? undefined : true}
+              aria-label={p.name}
+            >
+              <img src={IMAGES[p.id].src} alt="" width={1600} height={1000} decoding="async" />
+            </a>
+          ))}
+          <span className="glare" aria-hidden="true" />
+        </div>
+      </div>
+      <div className="tabs" role="group" aria-label="Projects">
+        {SHOW.map((p, k) => (
+          <button key={p.id} type="button" className={k === i ? "tab on" : "tab"} aria-pressed={k === i} onClick={() => setI(k)}>
+            {p.name}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
