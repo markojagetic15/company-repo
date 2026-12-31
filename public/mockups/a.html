@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Option A, Orbilys</title>
+<link rel="stylesheet" href="base.css"><style>
+body { background: #050816; color: #eef2ff; }
+main { position: relative; z-index: 1; }
+.wrap { width: min(1320px, 100% - 48px); margin-inline: auto; }
+nav { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; font-weight: 700; }
+nav b { font-size: 22px; letter-spacing: -.02em; }
+nav span { display: flex; gap: 28px; color: #b3bddf; font-weight: 600; font-size: 16px; }
+h1 { font-size: clamp(60px, 12.2vw, 200px); font-weight: 900; letter-spacing: -.06em; line-height: .86; margin-top: clamp(40px, 8vh, 110px); text-shadow: 0 2px 40px rgba(5,8,22,.6); }
+h1 i { font-style: normal; color: #5ef2b4; }
+.sub { display: flex; flex-wrap: wrap; gap: 24px 64px; justify-content: space-between; align-items: end; margin-top: 44px; }
+.sub p { max-width: 40ch; font-size: 21px; color: #c5cdea; text-shadow: 0 2px 24px rgba(5,8,22,.8); }
+.sub div { display: flex; gap: 12px; }
+.idx { margin-top: clamp(80px, 14vh, 160px); }
+.idx h2 { font-size: 15px; font-weight: 700; color: #8e9ac6; margin-bottom: 18px; }
+.row { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 24px; padding: 18px 0; border-top: 1px solid rgba(190,205,255,.2); text-decoration: none; transition: padding 300ms cubic-bezier(.23,1,.32,1), color 200ms; }
+.row:last-child { border-bottom: 1px solid rgba(190,205,255,.2); }
+.row strong { font-size: clamp(40px, 7.4vw, 118px); font-weight: 900; letter-spacing: -.05em; line-height: 1; }
+.row span { color: #8e9ac6; font-size: 17px; text-align: right; max-width: 28ch; }
+.row:hover { padding-left: 24px; color: #ffc86b; }
+.contact { padding: 120px 0 90px; }
+.contact a { font-size: clamp(28px, 5vw, 72px); font-weight: 800; letter-spacing: -.04em; text-decoration-color: #ffc86b; text-decoration-thickness: 4px; text-underline-offset: 8px; }
+#peek { position: fixed; z-index: 5; width: 340px; aspect-ratio: 16/10; border-radius: 14px; overflow: hidden; pointer-events: none; opacity: 0; transform: translate(-50%, -50%) scale(.9) rotate(-4deg); transition: opacity 200ms, transform 300ms cubic-bezier(.23,1,.32,1); box-shadow: 0 30px 80px rgba(0,0,0,.7); border: 1px solid rgba(255,255,255,.2); }
+#peek.on { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-4deg); }
+#peek img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+@media (max-width: 700px) { #peek { display: none; } .row { grid-template-columns: 1fr; } .row span { text-align: left; } }
+</style></head><body><main><div class="wrap">
+<nav><b>Orbilys</b><span><a>Work</a><a>Services</a><a>Contact</a></span></nav>
+<h1>Built to keep working <i>after launch.</i></h1>
+<div class="sub"><p>I build what your business runs on, and I look after it once it is live. Based in Zagreb, working with small businesses and remote teams.</p><div><a class="pill sun" href="#c">Start a project</a><a class="pill line" href="#w">See the work</a></div></div>
+<section class="idx" id="w"><h2>Selected work</h2><ul>
+<li><a class="row" data-img="../work/proarda-2026-11.webp"><strong>proarda</strong><span>Real-time collaborative workspace</span></a></li>
+<li><a class="row" data-img="../work/udomi-me-com.webp"><strong>Udomi me</strong><span>Pet adoption platform for Croatia</span></a></li>
+<li><a class="row" data-img="../work/dwell-optimal.webp"><strong>Dwell Optimal</strong><span>Real estate platform for remote workers</span></a></li>
+<li><a class="row" data-img="../work/k-drive-2026-12-04.webp"><strong>K-Drive</strong><span>Website and admin for a car workshop</span></a></li>
+<li><a class="row" data-img="../work/oa.webp"><strong>Omni Academy</strong><span>Community site for students</span></a></li></ul></section>
+<section class="contact" id="c"><p style="color:#8e9ac6;margin-bottom:12px">Tell me what you need</p><a href="mailto:marko.jagetic3@gmail.com">marko.jagetic3@gmail.com</a></section>
+</div></main><div id="peek"><img alt=""></div><a class="badge" href="index.html">All options</a>
+<script src="aurora.js"></script><script>
+var peek=document.getElementById('peek'),pi=peek.querySelector('img'),px=0,py=0,cx=0,cy=0;
+document.querySelectorAll('.row').forEach(function(r){r.addEventListener('pointerenter',function(){pi.src=r.dataset.img;peek.classList.add('on')});r.addEventListener('pointerleave',function(){peek.classList.remove('on')});});
+addEventListener('pointermove',function(e){px=e.clientX;py=e.clientY});
+(function f(){cx+=(px-cx)*.16;cy+=(py-cy)*.16;peek.style.left=cx+'px';peek.style.top=cy+'px';requestAnimationFrame(f)})();
+</script></body></html>

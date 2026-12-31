@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Option B, Orbilys</title>
+<link rel="stylesheet" href="base.css"><style>
+body { background: #050816; color: #eef2ff; overflow-x: hidden; }
+main { position: relative; z-index: 1; padding-bottom: 120px; }
+nav { display: flex; justify-content: space-between; align-items: center; width: min(1240px, 100% - 48px); margin: 0 auto; padding: 22px 0; font-weight: 700; }
+nav b { font-size: 22px; letter-spacing: -.02em; } nav a.pill { min-height: 44px; padding: 0 20px; font-size: 16px; }
+.hero { text-align: center; padding: clamp(30px, 6vh, 70px) 24px 0; }
+.hero p.k { display: inline-block; padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(190,205,255,.25); color: #b3bddf; font-size: 15px; font-weight: 600; }
+h1 { font-size: clamp(44px, 7.4vw, 112px); font-weight: 800; letter-spacing: -.045em; line-height: .96; margin: 22px auto 0; max-width: 14ch; text-shadow: 0 2px 40px rgba(5,8,22,.7); }
+.hero p.l { max-width: 44ch; margin: 22px auto 0; color: #c5cdea; font-size: 20px; text-shadow: 0 2px 24px rgba(5,8,22,.8); }
+.hero .acts { display: flex; gap: 12px; justify-content: center; margin-top: 30px; }
+.stagewrap { perspective: 1800px; margin: 56px auto 0; width: min(1120px, 92vw); }
+.screen { position: relative; aspect-ratio: 16/10; border-radius: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,.22); background: #0d1534; transform: rotateX(var(--rx,10deg)) rotateY(var(--ry,0deg)); transition: transform 500ms cubic-bezier(.23,1,.32,1); box-shadow: 0 60px 120px -30px rgba(0,0,0,.85), 0 0 140px -20px rgba(94,242,180,.45); transform-style: preserve-3d; }
+.screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top left; opacity: 0; transition: opacity 700ms; }
+.screen img.on { opacity: 1; }
+.sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.18) 50%, transparent 65%); background-size: 250% 100%; background-position: var(--sx,50%) 0; }
+.tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 30px; }
+.tabs button { padding: 10px 18px; border-radius: 999px; border: 1px solid rgba(190,205,255,.25); color: #b3bddf; font: inherit; font-weight: 700; font-size: 16px; background: none; cursor: pointer; transition: all 200ms; }
+.tabs button.on { background: #eef2ff; color: #0a1030; border-color: #eef2ff; }
+.cap { text-align: center; margin-top: 18px; color: #b3bddf; min-height: 28px; }
+.cap b { color: #5ef2b4; }
+@media (max-width: 700px) { .screen { transform: none !important; } }
+</style></head><body><main>
+<nav><b>Orbilys</b><a class="pill sun" href="mailto:marko.jagetic3@gmail.com">Start a project</a></nav>
+<section class="hero"><p class="k">One-person studio in Zagreb</p>
+<h1>Built to keep working after launch.</h1>
+<p class="l">I build what your business runs on, and I look after it once it is live. Working with small businesses and remote teams.</p>
+<div class="acts"><a class="pill sun" href="mailto:marko.jagetic3@gmail.com">Start a project</a><a class="pill line" href="#">See the work</a></div>
+<div class="stagewrap"><div class="screen" id="screen">
+<img class="on" src="../work/proarda-2026-11.webp" alt=""><img src="../work/udomi-me-com.webp" alt=""><img src="../work/dwell-optimal.webp" alt=""><img src="../work/k-drive-2026-12-04.webp" alt=""><img src="../work/oa.webp" alt="">
+<span class="sheen"></span></div></div>
+<div class="tabs" id="tabs"></div><p class="cap" id="cap"></p></section></main><a class="badge" href="index.html">All options</a>
+<script src="aurora.js"></script><script>
+var P=[['proarda','Real-time collaborative workspace'],['Udomi me','Pet adoption platform for Croatia'],['Dwell Optimal','Real estate platform for remote workers'],['K-Drive','Website and admin for a car workshop'],['Omni Academy','Community site for students']];
+var imgs=[].slice.call(document.querySelectorAll('.screen img')),tabs=document.getElementById('tabs'),cap=document.getElementById('cap'),cur=0,timer;
+P.forEach(function(p,i){var b=document.createElement('button');b.textContent=p[0];b.onclick=function(){go(i,true)};tabs.appendChild(b);});
+function go(i,user){cur=i;imgs.forEach(function(m,k){m.classList.toggle('on',k===i)});[].forEach.call(tabs.children,function(b,k){b.classList.toggle('on',k===i)});cap.innerHTML='<b>'+P[i][0]+'</b>, '+P[i][1];clearInterval(timer);timer=setInterval(function(){go((cur+1)%P.length)},user?9000:4200);}
+go(0);
+var s=document.getElementById('screen');
+addEventListener('pointermove',function(e){var x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;s.style.setProperty('--ry',(x*14)+'deg');s.style.setProperty('--rx',(10-y*10)+'deg');s.style.setProperty('--sx',(50+x*80)+'%')});
+</script></body></html>

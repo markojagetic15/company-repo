@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Option C, Orbilys</title>
+<link rel="stylesheet" href="base.css"><style>
+body { background: #ffc86b; color: #0a1030; }
+.split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(24px, 5vw, 80px); width: min(1320px, 100% - 48px); margin-inline: auto; }
+.left { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding: 26px 0 40px; }
+.left nav { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 22px; letter-spacing: -.02em; }
+.left nav a { font-size: 16px; font-weight: 700; }
+h1 { font-size: clamp(54px, 8.4vw, 136px); font-weight: 900; letter-spacing: -.06em; line-height: .86; }
+.left p { max-width: 34ch; font-size: 20px; margin: 22px 0 28px; }
+.left .acts { display: flex; gap: 12px; }
+.pill.ink { background: #0a1030; color: #ffc86b; } .pill.line { border-color: #0a1030; }
+.right { padding: 12vh 0 18vh; display: grid; gap: 28px; }
+.card { background: #0a1030; color: #eef2ff; border-radius: 28px; padding: 18px 18px 26px; position: sticky; top: 10vh; box-shadow: 0 30px 60px -30px rgba(10,16,48,.7); transition: transform 600ms cubic-bezier(.23,1,.32,1); }
+.card:nth-child(2) { top: 13vh; } .card:nth-child(3) { top: 16vh; } .card:nth-child(4) { top: 19vh; } .card:nth-child(5) { top: 22vh; }
+.card .shot { aspect-ratio: 16/10; border-radius: 16px; overflow: hidden; background: #fff; }
+.card img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.card h3 { margin: 20px 8px 0; font-size: clamp(34px, 4vw, 56px); font-weight: 900; letter-spacing: -.045em; line-height: 1; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.card h3 small { font-size: 16px; font-weight: 600; letter-spacing: 0; color: #ffc86b; text-align: right; }
+.card p { margin: 8px 8px 0; color: #b3bddf; font-size: 17px; max-width: 46ch; }
+@media (max-width: 900px) { .split { grid-template-columns: 1fr; } .left { position: static; height: auto; gap: 30px; } .card { position: static; } }
+</style></head><body><div class="split">
+<section class="left"><nav>Orbilys<a href="mailto:marko.jagetic3@gmail.com">Contact</a></nav>
+<div><h1>Built to keep working after launch.</h1><p>I build what your business runs on, and I look after it once it is live. Based in Zagreb, working with small businesses and remote teams.</p>
+<div class="acts"><a class="pill ink" href="mailto:marko.jagetic3@gmail.com">Start a project</a><a class="pill line" href="#w">See the work</a></div></div>
+<span style="font-weight:700">Zagreb, UTC+1. English and Croatian.</span></section>
+<section class="right" id="w">
+<article class="card"><div class="shot"><img src="../work/proarda-2026-11.webp" alt=""></div><h3>proarda<small>Own product</small></h3><p>Real-time collaborative workspace. Several people edit the same page at once without overwriting each other.</p></article>
+<article class="card"><div class="shot"><img src="../work/udomi-me-com.webp" alt=""></div><h3>Udomi me<small>Own product</small></h3><p>Pet adoption platform for Croatia, with messaging and shelter profiles.</p></article>
+<article class="card"><div class="shot"><img src="../work/dwell-optimal.webp" alt=""></div><h3>Dwell Optimal<small>Client work</small></h3><p>Homes and workspaces for remote workers, with listings on interactive maps.</p></article>
+<article class="card"><div class="shot"><img src="../work/k-drive-2026-12-04.webp" alt=""></div><h3>K-Drive<small>Client work</small></h3><p>A website with online booking and an admin area where the owner edits prices.</p></article>
+<article class="card"><div class="shot"><img src="../work/oa.webp" alt=""></div><h3>Omni Academy<small>Client work</small></h3><p>A site for students who learn, travel and share experiences together.</p></article>
+</section></div><a class="badge" href="index.html">All options</a></body></html>
