@@ -311,13 +311,98 @@ function Nav({ t, lang, setLang }: { t: Copy; lang: Lang; setLang: (l: Lang) => 
   );
 }
 
+/* The hero title is lit by the aurora: a band of its colours sweeps through the letters (it follows
+   the pointer while you move over the hero and drifts on its own otherwise), and letters near the
+   pointer lift a little. Each letter paints its own slice of one shared gradient. Letters rise in
+   on load. Plain white text without script or with reduced motion. */
+function HeroTitle({ text }: { text: string }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  let n = 0;
+
+  useEffect(() => {
+    const h1 = ref.current;
+    if (!h1 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const chars = Array.from(h1.querySelectorAll<HTMLElement>(".ch"));
+    const pos: { cx: number; cy: number }[] = [];
+    const ly: number[] = chars.map(() => 0);
+    let W = 1, band = -0.4, px = -9999, py = -9999, lastMove = -99999, prev = 0, raf = 0, visible = true;
+
+    const measure = () => {
+      W = Math.max(1, h1.offsetWidth);
+      h1.style.setProperty("--G", `${W * 2.4}px`);
+      chars.forEach((c, i) => {
+        c.style.setProperty("--x", `${c.offsetLeft - c.offsetTop * 0.5}px`);
+        pos[i] = { cx: c.offsetLeft + c.offsetWidth / 2, cy: c.offsetTop + c.offsetHeight / 2 };
+      });
+      if (band < 0) band = -0.4 * W;
+    };
+    measure();
+    document.fonts?.ready.then(measure);
+    const ro = new ResizeObserver(measure);
+    ro.observe(h1);
+    h1.classList.add("fx");
+
+    const frame = (now: number) => {
+      raf = 0;
+      const dt = Math.min(0.05, (now - prev) / 1000 || 0);
+      prev = now;
+      const r = h1.getBoundingClientRect();
+      const active = fine && now - lastMove < 2500;
+      if (active) band += (px - r.left - band) * 0.08;
+      else { band += dt * 0.09 * W; if (band > 1.4 * W) band = -0.4 * W; }
+      h1.style.setProperty("--bx", `${(band - W * 1.2).toFixed(1)}px`);
+      chars.forEach((c, i) => {
+        let lift = 0;
+        if (active) {
+          const d = Math.hypot(px - r.left - pos[i].cx, py - r.top - pos[i].cy);
+          const k = Math.max(0, 1 - d / 240);
+          lift = -k * k * 12;
+        }
+        const v = Math.round(lift * 2) / 2;
+        if (v !== ly[i]) { ly[i] = v; c.style.setProperty("--lift", `${v}px`); }
+      });
+      if (visible) raf = requestAnimationFrame(frame);
+    };
+    const onMove = (e: PointerEvent) => { px = e.clientX; py = e.clientY; lastMove = performance.now(); };
+    const io = new IntersectionObserver(([en]) => {
+      visible = en.isIntersecting;
+      if (visible && !raf) { prev = performance.now(); raf = requestAnimationFrame(frame); }
+    });
+    io.observe(h1);
+    if (fine) window.addEventListener("pointermove", onMove);
+    raf = requestAnimationFrame(frame);
+    return () => {
+      io.disconnect(); ro.disconnect();
+      window.removeEventListener("pointermove", onMove);
+      cancelAnimationFrame(raf);
+      h1.classList.remove("fx");
+    };
+  }, [text]);
+
+  return (
+    <h1 id="hero-title" ref={ref} aria-label={text}>
+      {text.split(" ").map((word, wi, all) => (
+        <span key={wi} aria-hidden="true">
+          <span className="word">
+            {Array.from(word).map((ch, ci) => (
+              <span key={ci} className="ch" style={{ "--i": n++ } as React.CSSProperties}>{ch}</span>
+            ))}
+          </span>
+          {wi < all.length - 1 ? " " : ""}
+        </span>
+      ))}
+    </h1>
+  );
+}
+
 function Hero({ t }: { t: Copy }) {
   return (
     <section id="top" className="hero" aria-labelledby="hero-title">
       <Orb />
       <div className="wrap heroGrid">
         <div>
-          <h1 id="hero-title">{t.hero.title}</h1>
+          <HeroTitle text={t.hero.title} />
           <p className="lead">{t.hero.lead}</p>
           <div className="actions">
             <a className="btn btnSolid btnLg" href="#contact">{t.hero.primary}</a>
