@@ -135,6 +135,7 @@ const en = {
     copied: "Copied",
     mailSubject: "Project enquiry",
   },
+  marquee: ["Engineering for remote teams", "Websites for small businesses", "Looked after once they are live", "Zagreb, UTC+1", "English and Croatian"],
   footer: { by: "By Marko Jagetić", top: "Back to top" },
 };
 
@@ -272,6 +273,7 @@ const hr: typeof en = {
     copied: "Kopirano",
     mailSubject: "Upit za projekt",
   },
+  marquee: ["Inženjering za udaljene timove", "Web stranice za mala poduzeća", "Briga i nakon lansiranja", "Zagreb, UTC+1", "Hrvatski i engleski"],
   footer: { by: "Marko Jagetić", top: "Na vrh" },
 };
 

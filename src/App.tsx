@@ -44,6 +44,7 @@ export default function App() {
       <Nav t={t} lang={lang} setLang={setLang} />
       <main id="main">
         <Hero t={t} />
+        <Marquee items={t.marquee} />
         <Services t={t} />
         <Work t={t} />
         <Process t={t} />
@@ -245,7 +246,15 @@ function LightField() {
     };
     function kick() { if (!raf) raf = requestAnimationFrame(draw); }
 
-    const onMove = (e: PointerEvent) => { tx = e.clientX; ty = e.clientY; kick(); };
+    const onMove = (e: PointerEvent) => {
+      tx = e.clientX; ty = e.clientY; kick();
+      const card = (e.target as Element | null)?.closest?.(".lit") as HTMLElement | null;
+      if (card) {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        card.style.setProperty("--my", `${e.clientY - r.top}px`);
+      }
+    };
     const onScroll = () => { if (window.scrollY !== lastY) kick(); };
     root.style.setProperty("--lx", "-1000px");
     root.style.setProperty("--ly", "-1000px");
@@ -314,6 +323,7 @@ function Nav({ t, lang, setLang }: { t: Copy; lang: Lang; setLang: (l: Lang) => 
 function Hero({ t }: { t: Copy }) {
   return (
     <section id="top" className="hero" aria-labelledby="hero-title">
+      <Orb />
       <div className="wrap heroGrid">
         <div>
           <h1 id="hero-title">{t.hero.title}</h1>
@@ -324,47 +334,56 @@ function Hero({ t }: { t: Copy }) {
           </div>
           <p className="meta">{t.hero.meta}</p>
         </div>
-        <Orb />
       </div>
     </section>
   );
 }
 
-/* A 3D object made of points. It slowly morphs between a sphere and a ring (the name is an orbit),
-   turns with the pointer, and the cursor is a light: points near it scatter outward and burn amber.
-   Raw WebGL, additive points, ~14k on desktop. Pauses off screen; one still frame for reduced motion;
-   a soft CSS glow if WebGL is unavailable. */
+/* An aurora made of points. Three curtains hang at different depths; every point sits on a vertical
+   ray, so the curtains read as streaks of light that ripple and shimmer. It fills the hero, turns
+   a little with the pointer, and the cursor is a light: points near it scatter and burn amber.
+   Raw WebGL, additive points. Pauses off screen; one still frame for reduced motion; a CSS glow
+   if WebGL is unavailable. */
 const ORB_VERT = `
-attribute vec3 a0; attribute vec3 a1; attribute float aR;
-uniform float uTime, uMorph, uAsp, uPx; uniform vec2 uMouse, uRot;
+attribute vec3 a0; attribute float aR;
+uniform float uTime, uAsp, uPx; uniform vec2 uMouse, uRot;
 varying vec3 vCol; varying float vA;
 void main(){
-  vec3 p = mix(a0, a1, uMorph);
-  float w = sin(p.y * 3.0 + uTime * 0.9 + aR * 6.28) * 0.5 + sin(p.x * 2.3 - uTime * 0.7) * 0.5;
-  p *= 1.0 + 0.05 * w;
+  float u = a0.x, v = a0.y, k = a0.z, t = uTime;
+  float curve = sin(u * 1.7 + k * 2.1 + t * 0.25) * 0.5 + sin(u * 3.1 - t * 0.35 + k) * 0.2;
+  float ripple = sin(u * 5.0 + t * 0.8 + k * 1.3) * 0.08 + sin(u * 11.0 - t * 1.1 + aR) * 0.03;
+  vec3 p;
+  p.x = u * 2.4 + sin(v * 3.0 + t * 0.6 + k) * 0.14 * v;
+  p.y = (v - 0.3) * 1.7 + curve * 0.5 + sin(u * 2.3 + k * 1.9 + t * 0.3) * 0.22 + ripple * (0.3 + v);
+  p.z = (k - 1.0) * 0.9 + curve;
   float ca = cos(uRot.x), sa = sin(uRot.x); p.xz = mat2(ca, -sa, sa, ca) * p.xz;
   float cb = cos(uRot.y), sb = sin(uRot.y); p.yz = mat2(cb, -sb, sb, cb) * p.yz;
   float z = p.z + 3.4;
-  vec2 s = p.xy / z * 2.15; s.x /= uAsp;
+  vec2 s = p.xy / z * 2.2; s.x /= uAsp; s.y += 0.3;
   vec2 d = s - uMouse; d.x *= uAsp;
   float dist = length(d);
   float lit = exp(-dist * dist * 9.0);
   vec2 dir = d / (dist + 0.0001);
   s += vec2(dir.x / uAsp, dir.y) * lit * 0.07;
   gl_Position = vec4(s, 0.0, 1.0);
-  float depth = clamp(1.0 - (z - 2.4) / 2.0, 0.0, 1.0);
-  vec3 base = mix(vec3(0.22, 0.82, 0.86), vec3(0.66, 0.55, 1.0), p.y * 0.5 + 0.5);
-  base = mix(base, vec3(0.37, 0.95, 0.71), smoothstep(0.4, 1.0, aR) * 0.6);
+  vec3 g = vec3(0.37, 0.95, 0.71), tl = vec3(0.22, 0.82, 0.86), vi = vec3(0.66, 0.55, 1.0), mg = vec3(0.95, 0.5, 0.85);
+  vec3 base = mix(g, tl, smoothstep(0.0, 0.35, v));
+  base = mix(base, vi, smoothstep(0.3, 0.75, v));
+  base = mix(base, mg, smoothstep(0.8, 1.0, v) * 0.7);
+  float shimmer = 0.55 + 0.45 * sin(u * 55.0 + t * 1.6 + k * 2.0);
+  float depth = clamp(1.0 - (z - 2.5) / 2.0, 0.0, 1.0);
   vCol = mix(base, vec3(1.0, 0.8, 0.42), lit);
-  vA = (0.38 + 0.62 * depth) + lit * 0.9;
-  gl_PointSize = uPx * (1.0 + lit * 1.8) * (1.6 / z) * (0.6 + aR * 0.8);
+  vA = (0.12 + 0.88 * pow(1.0 - v, 1.3)) * shimmer * (0.45 + 0.55 * depth) * 0.9 + lit * 0.9;
+  float haze = step(0.88, aR);
+  vA *= mix(1.0, 0.16, haze);
+  gl_PointSize = uPx * (1.0 + lit * 1.8) * (2.2 / z) * (0.6 + aR * 0.8) * mix(1.0, 6.0, haze);
 }`;
 const ORB_FRAG = `
 precision mediump float;
 varying vec3 vCol; varying float vA;
 void main(){
   float r = length(gl_PointCoord - 0.5);
-  float a = smoothstep(0.5, 0.0, r) * vA * 1.25;
+  float a = smoothstep(0.5, 0.0, r) * vA * 2.4;
   gl_FragColor = vec4(vCol * a, a);
 }`;
 
@@ -380,7 +399,7 @@ function Orb() {
     if (!gl) { setFallback(true); return; }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const N = window.innerWidth < 700 ? 7000 : 14000;
+    const N = window.innerWidth < 700 ? 30000 : 80000;
 
     const compile = (type: number, src: string) => { const o = gl.createShader(type)!; gl.shaderSource(o, src); gl.compileShader(o); return o; };
     const prog = gl.createProgram()!;
@@ -390,13 +409,12 @@ function Orb() {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { setFallback(true); return; }
     gl.useProgram(prog);
 
-    const A0 = new Float32Array(N * 3), A1 = new Float32Array(N * 3), AR = new Float32Array(N);
-    const ga = Math.PI * (3 - Math.sqrt(5));
+    const A0 = new Float32Array(N * 3), AR = new Float32Array(N);
     for (let i = 0; i < N; i++) {
-      const y = 1 - (2 * (i + 0.5)) / N, rr = Math.sqrt(1 - y * y), th = ga * i;
-      A0.set([Math.cos(th) * rr, y, Math.sin(th) * rr], i * 3);
-      const u = Math.random() * Math.PI * 2, v = Math.random() * Math.PI * 2, R = 0.82, r = 0.34;
-      A1.set([(R + r * Math.cos(v)) * Math.cos(u), r * Math.sin(v) * 1.2, (R + r * Math.cos(v)) * Math.sin(u)], i * 3);
+      const k = Math.floor(Math.random() * 3);
+      const u = (Math.floor(Math.random() * 260) / 260) * 2 - 1 + (Math.random() - 0.5) * 0.006;
+      const v = Math.pow(Math.random(), 1.5);
+      A0.set([u, v, k], i * 3);
       AR[i] = Math.random();
     }
     const feed = (name: string, data: Float32Array, size: number) => {
@@ -406,9 +424,9 @@ function Orb() {
       gl.enableVertexAttribArray(l);
       gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0);
     };
-    feed("a0", A0, 3); feed("a1", A1, 3); feed("aR", AR, 1);
+    feed("a0", A0, 3); feed("aR", AR, 1);
     const U = (n: string) => gl.getUniformLocation(prog, n);
-    const uTime = U("uTime"), uMorph = U("uMorph"), uAsp = U("uAsp"), uPx = U("uPx"), uMouse = U("uMouse"), uRot = U("uRot");
+    const uTime = U("uTime"), uAsp = U("uAsp"), uPx = U("uPx"), uMouse = U("uMouse"), uRot = U("uRot");
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE);
 
@@ -428,12 +446,11 @@ function Orb() {
       const t = reduce ? 2 : (now - t0) / 1000;
       mx += (tmx - mx) * 0.12; my += (tmy - my) * 0.12;
       rx += (trx - rx) * 0.05; ry += (try_ - ry) * 0.05;
-      const m = reduce ? 0 : (() => { const x = Math.min(1, Math.max(0, (Math.sin(t * 0.3) + 0.4) / 0.8)); return x * x * (3 - 2 * x); })();
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform1f(uTime, t); gl.uniform1f(uMorph, m); gl.uniform1f(uAsp, w / h);
-      gl.uniform1f(uPx, 3.2 * dpr * Math.min(1.6, h / 600 + 0.5));
+      gl.uniform1f(uTime, t); gl.uniform1f(uAsp, w / h);
+      gl.uniform1f(uPx, 3.4 * dpr * Math.min(1.3, Math.max(0.7, w / dpr / 1400)));
       gl.uniform2f(uMouse, mx, my);
-      gl.uniform2f(uRot, t * 0.18 + rx, 0.35 + ry);
+      gl.uniform2f(uRot, rx + Math.sin(t * 0.1) * 0.08, -0.12 + ry);
       gl.drawArrays(gl.POINTS, 0, N);
       if (!reduce && visible) raf = requestAnimationFrame(frame);
     };
@@ -441,8 +458,8 @@ function Orb() {
       const r = box.getBoundingClientRect();
       tmx = ((e.clientX - r.left) / r.width) * 2 - 1;
       tmy = 1 - ((e.clientY - r.top) / r.height) * 2;
-      trx = Math.max(-1, Math.min(1, tmx)) * 0.5;
-      try_ = Math.max(-1, Math.min(1, tmy)) * -0.3;
+      trx = Math.max(-1, Math.min(1, tmx)) * 0.22;
+      try_ = Math.max(-1, Math.min(1, tmy)) * -0.1;
     };
     const io = new IntersectionObserver(([en]) => {
       visible = en.isIntersecting;
@@ -468,9 +485,22 @@ function Orb() {
   );
 }
 
-function Head({ id, title, lead }: { id: string; title: string; lead?: string }) {
+function Marquee({ items }: { items: string[] }) {
+  return (
+    <div className="marquee" aria-hidden="true">
+      <div className="marqueeTrack">
+        {[0, 1].map((n) => (
+          <ul key={n}>{items.map((x) => <li key={x}>{x}</li>)}</ul>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Head({ id, title, lead, n }: { id: string; title: string; lead?: string; n: string }) {
   return (
     <div className="head" data-reveal>
+      <p className="eyebrow">{n}</p>
       <h2 id={id}>{title}</h2>
       {lead && <p>{lead}</p>}
     </div>
@@ -485,10 +515,11 @@ function Services({ t }: { t: Copy }) {
   return (
     <section id="services" className="section" aria-labelledby="services-title">
       <div className="wrap">
-        <Head id="services-title" title={t.services.title} lead={t.services.lead} />
+        <Head id="services-title" n="01" title={t.services.title} lead={t.services.lead} />
         <div className="offers">
           {offers.map(({ key, o, cls }) => (
-            <article key={key} className={`offer ${cls}`} data-reveal style={{ "--rd": `${offers.findIndex((x) => x.key === key) * 140}ms` } as React.CSSProperties}>
+            <article key={key} className={`offer lit ${cls}`} data-reveal style={{ "--rd": `${offers.findIndex((x) => x.key === key) * 140}ms` } as React.CSSProperties}>
+              <span className="offerNo" aria-hidden="true">{key === "teams" ? "A" : "B"}</span>
               <h3>{o.title}</h3>
               <p className="offerBody">{o.body}</p>
               <ul>{o.points.map((p) => <li key={p}>{p}</li>)}</ul>
@@ -502,30 +533,55 @@ function Services({ t }: { t: Copy }) {
 }
 
 function Work({ t }: { t: Copy }) {
+  const [active, setActive] = useState(0);
+  const items = useRef<(HTMLLIElement | null)[]>([]);
+
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => { if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.i)); }),
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+    items.current.forEach((el) => el && io.observe(el));
+    return () => io.disconnect();
+  }, [t]);
+
   return (
     <section id="work" className="section sectionTint" aria-labelledby="work-title">
       <div className="wrap">
-        <Head id="work-title" title={t.work.title} lead={t.work.lead} />
-        <ul className="projects">
-          {t.work.projects.map((p) => {
-            const img = IMAGES[p.id];
-            return (
-              <li key={p.id} id={`project-${p.id}`} className="project" data-reveal>
-                <div className="projectText">
-                  <p className="tag">{p.own ? t.work.own : t.work.client}</p>
-                  <h3>{p.name}</h3>
-                  <p className="kind">{p.kind}</p>
-                  <p className="summary">{p.summary}</p>
-                  {p.facts.length > 0 && <ul className="facts">{p.facts.map((f) => <li key={f}>{f}</li>)}</ul>}
-                  <a className="link" href={img.link} target="_blank" rel="noreferrer">{t.work.visit} {host(img.link)}</a>
-                </div>
-                <a className="projectShot" href={img.link} target="_blank" rel="noreferrer" aria-label={`${t.work.visit} ${p.name}`}>
-                  <img src={img.src} alt={`${p.name}`} width={1600} height={800} loading="lazy" decoding="async" />
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+        <Head id="work-title" n="02" title={t.work.title} lead={t.work.lead} />
+        <div className="workSplit">
+          <nav className="workIndex" aria-label={t.work.title}>
+            <ol>
+              {t.work.projects.map((p, i) => (
+                <li key={p.id}>
+                  <a href={`#project-${p.id}`} className={i === active ? "on" : undefined} aria-current={i === active ? "true" : undefined}>
+                    <span>{String(i + 1).padStart(2, "0")}</span>{p.name}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <ul className="projects">
+            {t.work.projects.map((p, i) => {
+              const img = IMAGES[p.id];
+              return (
+                <li key={p.id} id={`project-${p.id}`} className="project" data-reveal data-i={i} ref={(el) => { items.current[i] = el; }}>
+                  <a className="projectShot" href={img.link} target="_blank" rel="noreferrer" aria-label={`${t.work.visit} ${p.name}`}>
+                    <img src={img.src} alt={`${p.name}`} width={1600} height={1000} loading="lazy" decoding="async" />
+                  </a>
+                  <div className="projectText">
+                    <p className="tag">{p.own ? t.work.own : t.work.client}</p>
+                    <h3>{p.name}</h3>
+                    <p className="kind">{p.kind}</p>
+                    <p className="summary">{p.summary}</p>
+                    {p.facts.length > 0 && <ul className="facts">{p.facts.map((f) => <li key={f}>{f}</li>)}</ul>}
+                    <a className="link" href={img.link} target="_blank" rel="noreferrer">{t.work.visit} {host(img.link)}</a>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </div>
     </section>
   );
@@ -535,7 +591,7 @@ function Process({ t }: { t: Copy }) {
   return (
     <section id="process" className="section" aria-labelledby="process-title">
       <div className="wrap">
-        <Head id="process-title" title={t.process.title} />
+        <Head id="process-title" n="03" title={t.process.title} />
         <ol className="steps" data-reveal>
           {t.process.steps.map((s, i) => (
             <li key={s.title}>
@@ -556,6 +612,7 @@ function About({ t }: { t: Copy }) {
       <div className="wrap aboutGrid" data-reveal>
         <img className="portrait" src={`${BASE}work/portrait.webp`} alt={t.about.alt} width={480} height={480} loading="lazy" decoding="async" />
         <div>
+          <p className="eyebrow">04</p>
           <h2 id="about-title" className="aboutTitle">{t.about.title}</h2>
           <p className="aboutBody">{t.about.body}</p>
           <a className="link" href={brand.portfolio} target="_blank" rel="noreferrer">{t.about.link}, {host(brand.portfolio)}</a>
@@ -621,6 +678,7 @@ function Contact({ t }: { t: Copy }) {
     <section id="contact" className="section contact" aria-labelledby="contact-title">
       <div className="wrap contactGrid" data-reveal>
         <div>
+          <p className="eyebrow">05</p>
           <h2 id="contact-title" className="contactTitle">{c.title}</h2>
           <p className="contactLead">{c.lead}</p>
           <p className="emailRow">
