@@ -116,27 +116,11 @@ main, .footer { position: relative; z-index: 1; }
 }
 @media (max-height: 700px) { .hero h1 { font-size: clamp(40px, 5.2vw, 72px); } }
 
-/* The showcase: one big screen, tilted toward the pointer, with light sliding across the glass. */
-.showcase { width: 100%; }
-.screenWrap { perspective: 1600px; }
-.screen {
-  --rx: 12deg; --ry: -8deg; --gx: 50%; --gy: 30%;
-  position: relative; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden;
-  background: var(--card); border: 1px solid rgba(238, 242, 255, 0.3);
-  transform: rotateX(var(--rx)) rotateY(var(--ry));
-  transition: transform 420ms var(--ease-out);
-  box-shadow: 0 50px 90px -30px rgba(0, 0, 0, 0.8), 0 0 120px -24px rgba(94, 242, 180, 0.4);
-}
-.shot { position: absolute; inset: 0; opacity: 0; transition: opacity 600ms ease; }
-.shot.on { opacity: 1; }
-.shot img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
-.glare { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(420px circle at var(--gx) var(--gy), rgba(255, 224, 160, 0.28), rgba(255, 224, 160, 0) 60%); mix-blend-mode: soft-light; }
-.tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; }
-.tab { padding: 8px 15px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; transition: background-color 200ms, color 200ms, border-color 200ms; }
-.tab:hover { color: var(--text); border-color: rgba(238, 242, 255, 0.4); }
-.tab.on { background: var(--sun); color: var(--ink); border-color: var(--sun); }
-.tab:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-@media (max-width: 900px) { .screen { transform: none; } }
+/* The point-cloud object. */
+.orb { position: relative; width: 100%; max-width: 720px; aspect-ratio: 1 / 1; margin-inline: auto; }
+.orb::before { content: ""; position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(circle, rgba(94, 242, 180, 0.12), rgba(169, 140, 255, 0.1) 45%, transparent 70%); filter: blur(30px); }
+.orb canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (max-width: 900px) { .orb { max-width: 460px; } }
 
 /* ---- Sections ---- */
 .section { padding-block: clamp(64px, 8vw, 120px); }

@@ -324,77 +324,146 @@ function Hero({ t }: { t: Copy }) {
           </div>
           <p className="meta">{t.hero.meta}</p>
         </div>
-        <Showcase />
+        <Orb />
       </div>
     </section>
   );
 }
 
-/* One large screen shows each project in turn. It tilts toward the pointer and a patch of light
-   slides across its glass with the cursor. Tabs pick a project; clicking the screen jumps to it. */
-const SHOW = [
-  { id: "proarda", name: "proarda" },
-  { id: "udomi", name: "Udomi me" },
-  { id: "dwell", name: "Dwell Optimal" },
-  { id: "kdrive", name: "K-Drive" },
-  { id: "oa", name: "Omni Academy" },
-] as const;
+/* A 3D object made of points. It slowly morphs between a sphere and a ring (the name is an orbit),
+   turns with the pointer, and the cursor is a light: points near it scatter outward and burn amber.
+   Raw WebGL, additive points, ~14k on desktop. Pauses off screen; one still frame for reduced motion;
+   a soft CSS glow if WebGL is unavailable. */
+const ORB_VERT = `
+attribute vec3 a0; attribute vec3 a1; attribute float aR;
+uniform float uTime, uMorph, uAsp, uPx; uniform vec2 uMouse, uRot;
+varying vec3 vCol; varying float vA;
+void main(){
+  vec3 p = mix(a0, a1, uMorph);
+  float w = sin(p.y * 3.0 + uTime * 0.9 + aR * 6.28) * 0.5 + sin(p.x * 2.3 - uTime * 0.7) * 0.5;
+  p *= 1.0 + 0.05 * w;
+  float ca = cos(uRot.x), sa = sin(uRot.x); p.xz = mat2(ca, -sa, sa, ca) * p.xz;
+  float cb = cos(uRot.y), sb = sin(uRot.y); p.yz = mat2(cb, -sb, sb, cb) * p.yz;
+  float z = p.z + 3.4;
+  vec2 s = p.xy / z * 2.15; s.x /= uAsp;
+  vec2 d = s - uMouse; d.x *= uAsp;
+  float dist = length(d);
+  float lit = exp(-dist * dist * 9.0);
+  vec2 dir = d / (dist + 0.0001);
+  s += vec2(dir.x / uAsp, dir.y) * lit * 0.07;
+  gl_Position = vec4(s, 0.0, 1.0);
+  float depth = clamp(1.0 - (z - 2.4) / 2.0, 0.0, 1.0);
+  vec3 base = mix(vec3(0.22, 0.82, 0.86), vec3(0.66, 0.55, 1.0), p.y * 0.5 + 0.5);
+  base = mix(base, vec3(0.37, 0.95, 0.71), smoothstep(0.4, 1.0, aR) * 0.6);
+  vCol = mix(base, vec3(1.0, 0.8, 0.42), lit);
+  vA = (0.38 + 0.62 * depth) + lit * 0.9;
+  gl_PointSize = uPx * (1.0 + lit * 1.8) * (1.6 / z) * (0.6 + aR * 0.8);
+}`;
+const ORB_FRAG = `
+precision mediump float;
+varying vec3 vCol; varying float vA;
+void main(){
+  float r = length(gl_PointCoord - 0.5);
+  float a = smoothstep(0.5, 0.0, r) * vA * 1.25;
+  gl_FragColor = vec4(vCol * a, a);
+}`;
 
-function Showcase() {
-  const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const frame = useRef<HTMLDivElement>(null);
+function Orb() {
+  const wrap = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
-    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => setI((n) => (n + 1) % SHOW.length), 4600);
-    return () => window.clearInterval(id);
-  }, [paused, i]);
+    const canvas = ref.current, box = wrap.current;
+    if (!canvas || !box) return;
+    const gl = canvas.getContext("webgl", { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: "low-power" });
+    if (!gl) { setFallback(true); return; }
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const N = window.innerWidth < 700 ? 7000 : 14000;
 
-  useEffect(() => {
-    const el = frame.current;
-    if (!el || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const move = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - 0.5;
-      const y = (e.clientY - r.top) / r.height - 0.5;
-      const near = Math.abs(x) < 1.2 && Math.abs(y) < 1.2;
-      el.style.setProperty("--ry", `${(near ? x : 0) * 16}deg`);
-      el.style.setProperty("--rx", `${12 - (near ? y : 0) * 12}deg`);
-      el.style.setProperty("--gx", `${(x + 0.5) * 100}%`);
-      el.style.setProperty("--gy", `${(y + 0.5) * 100}%`);
+    const compile = (type: number, src: string) => { const o = gl.createShader(type)!; gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, ORB_VERT));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, ORB_FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { setFallback(true); return; }
+    gl.useProgram(prog);
+
+    const A0 = new Float32Array(N * 3), A1 = new Float32Array(N * 3), AR = new Float32Array(N);
+    const ga = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (2 * (i + 0.5)) / N, rr = Math.sqrt(1 - y * y), th = ga * i;
+      A0.set([Math.cos(th) * rr, y, Math.sin(th) * rr], i * 3);
+      const u = Math.random() * Math.PI * 2, v = Math.random() * Math.PI * 2, R = 0.82, r = 0.34;
+      A1.set([(R + r * Math.cos(v)) * Math.cos(u), r * Math.sin(v) * 1.2, (R + r * Math.cos(v)) * Math.sin(u)], i * 3);
+      AR[i] = Math.random();
+    }
+    const feed = (name: string, data: Float32Array, size: number) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      const l = gl.getAttribLocation(prog, name);
+      gl.enableVertexAttribArray(l);
+      gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0);
     };
-    window.addEventListener("pointermove", move);
-    return () => window.removeEventListener("pointermove", move);
+    feed("a0", A0, 3); feed("a1", A1, 3); feed("aR", AR, 1);
+    const U = (n: string) => gl.getUniformLocation(prog, n);
+    const uTime = U("uTime"), uMorph = U("uMorph"), uAsp = U("uAsp"), uPx = U("uPx"), uMouse = U("uMouse"), uRot = U("uRot");
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE);
+
+    let w = 1, h = 1, dpr = 1, raf = 0, visible = true;
+    let mx = 9, my = 9, tmx = 9, tmy = 9, rx = 0, ry = 0, trx = 0, try_ = 0;
+    const t0 = performance.now();
+    const size = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const r = box.getBoundingClientRect();
+      w = Math.max(1, Math.round(r.width * dpr)); h = Math.max(1, Math.round(r.height * dpr));
+      canvas.width = w; canvas.height = h;
+      gl.viewport(0, 0, w, h);
+      if (reduce) frame(0);
+    };
+    const frame = (now: number) => {
+      raf = 0;
+      const t = reduce ? 2 : (now - t0) / 1000;
+      mx += (tmx - mx) * 0.12; my += (tmy - my) * 0.12;
+      rx += (trx - rx) * 0.05; ry += (try_ - ry) * 0.05;
+      const m = reduce ? 0 : (() => { const x = Math.min(1, Math.max(0, (Math.sin(t * 0.3) + 0.4) / 0.8)); return x * x * (3 - 2 * x); })();
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform1f(uTime, t); gl.uniform1f(uMorph, m); gl.uniform1f(uAsp, w / h);
+      gl.uniform1f(uPx, 3.2 * dpr * Math.min(1.6, h / 600 + 0.5));
+      gl.uniform2f(uMouse, mx, my);
+      gl.uniform2f(uRot, t * 0.18 + rx, 0.35 + ry);
+      gl.drawArrays(gl.POINTS, 0, N);
+      if (!reduce && visible) raf = requestAnimationFrame(frame);
+    };
+    const onMove = (e: PointerEvent) => {
+      const r = box.getBoundingClientRect();
+      tmx = ((e.clientX - r.left) / r.width) * 2 - 1;
+      tmy = 1 - ((e.clientY - r.top) / r.height) * 2;
+      trx = Math.max(-1, Math.min(1, tmx)) * 0.5;
+      try_ = Math.max(-1, Math.min(1, tmy)) * -0.3;
+    };
+    const io = new IntersectionObserver(([en]) => {
+      visible = en.isIntersecting;
+      if (visible && !raf && !reduce) raf = requestAnimationFrame(frame);
+    });
+    io.observe(box);
+    size();
+    window.addEventListener("resize", size);
+    if (fine && !reduce) window.addEventListener("pointermove", onMove);
+    if (!reduce) raf = requestAnimationFrame(frame);
+    return () => {
+      io.disconnect();
+      window.removeEventListener("resize", size);
+      window.removeEventListener("pointermove", onMove);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
   return (
-    <div className="showcase" onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)}>
-      <div className="screenWrap">
-        <div className="screen" ref={frame} data-cursor="view">
-          {SHOW.map((p, k) => (
-            <a
-              key={p.id}
-              href={`#project-${p.id}`}
-              className={k === i ? "shot on" : "shot"}
-              tabIndex={k === i ? 0 : -1}
-              aria-hidden={k === i ? undefined : true}
-              aria-label={p.name}
-            >
-              <img src={IMAGES[p.id].src} alt="" width={1600} height={1000} decoding="async" />
-            </a>
-          ))}
-          <span className="glare" aria-hidden="true" />
-        </div>
-      </div>
-      <div className="tabs" role="group" aria-label="Projects">
-        {SHOW.map((p, k) => (
-          <button key={p.id} type="button" className={k === i ? "tab on" : "tab"} aria-pressed={k === i} onClick={() => setI(k)}>
-            {p.name}
-          </button>
-        ))}
-      </div>
+    <div className="orb" ref={wrap} aria-hidden="true">
+      {!fallback && <canvas ref={ref} />}
     </div>
   );
 }
