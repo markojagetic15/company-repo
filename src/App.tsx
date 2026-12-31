@@ -23,12 +23,12 @@ function initialLang(): Lang {
   return navigator.language.toLowerCase().startsWith("hr") ? "hr" : "en";
 }
 
-/* A short fake loader driven by the real aurora: the outlined wordmark fills with aurora colours from
-   left to right while the 3D aurora behind it grows from nothing (curtains rise from the horizon and flow toward you), then the loader fades
+/* A short fake loader driven by the real aurora: the logo (a ring with a small amber moon) is the O of an
+   outlined wordmark, and the moon travels once around the ring while the 3D aurora behind it grows from nothing (curtains rise from the horizon and flow toward you), then the loader fades
    out and the hero title rises in. Skipped with reduced motion
    (index.html only sets data-loading when motion is allowed). */
 function Loader({ out, onFilled }: { out: boolean; onFilled: () => void }) {
-  const fill = useRef<HTMLSpanElement>(null);
+  const moon = useRef<SVGGElement>(null);
 
   useEffect(() => {
     const T = Number(new URLSearchParams(location.search).get("loaderMs")) || 3800, t0 = performance.now();
@@ -37,7 +37,7 @@ function Loader({ out, onFilled }: { out: boolean; onFilled: () => void }) {
       const k = Math.min(1, (now - t0) / T);
       const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       intro.p = e;
-      if (fill.current) fill.current.style.clipPath = `inset(0 ${((1 - e) * 100).toFixed(1)}% 0 0)`;
+      moon.current?.setAttribute("transform", `rotate(${(45 + 360 * e).toFixed(1)})`);
       if (k < 1) raf = requestAnimationFrame(f); else onFilled();
     };
     raf = requestAnimationFrame(f);
@@ -48,8 +48,12 @@ function Loader({ out, onFilled }: { out: boolean; onFilled: () => void }) {
     <div className={out ? "loader out" : "loader"} role="status" aria-label="Loading">
       <div className="loaderIn">
         <p className="loaderMark" aria-hidden="true">
-          <span className="lmFill" ref={fill}>{brand.name}</span>
-          <span className="lmOut">{brand.name}</span>
+          <svg className="lmLogo" viewBox="-26 -26 52 52" focusable="false">
+            <circle r="16" fill="none" stroke="#eef2ff" strokeWidth="0.55" />
+            <circle r="10" fill="none" stroke="#eef2ff" strokeWidth="0.55" />
+            <g ref={moon} transform="rotate(45)"><circle cy="-19.8" r="6" fill="#ffc86b" /></g>
+          </svg>
+          <span className="lmOut">{brand.name.slice(1)}</span>
         </p>
       </div>
     </div>
