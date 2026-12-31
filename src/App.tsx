@@ -36,6 +36,8 @@ export default function App() {
 
   return (
     <>
+      <Backdrop />
+      <Cursor label={t.work.visit} />
       <a className="skip" href="#main">{t.nav.skip}</a>
       <Nav t={t} lang={lang} setLang={setLang} />
       <main id="main">
@@ -56,15 +58,31 @@ export default function App() {
   );
 }
 
-/** Marks the process steps "in" once they scroll into view, which draws their top lines. */
+/** Scroll reveals: anything marked data-reveal that starts below the fold waits, then eases in.
+    Elements already on screen are never hidden, and reduced motion skips all of it. */
 function useReveal() {
   useEffect(() => {
-    const el = document.querySelector<HTMLElement>(".steps");
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) { el.classList.add("in"); io.disconnect(); }
-    }, { rootMargin: "0px 0px -15% 0px" });
-    io.observe(el);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const steps = document.querySelector<HTMLElement>(".steps");
+    if (reduce || typeof IntersectionObserver === "undefined") { steps?.classList.add("in"); return; }
+    const els = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+    const io = new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        if (!en.isIntersecting) continue;
+        const el = en.target as HTMLElement;
+        el.classList.remove("reveal-pre");
+        el.classList.add("reveal-in");
+        if (el === steps || el.contains(steps)) steps?.classList.add("in");
+        io.unobserve(el);
+      }
+    }, { rootMargin: "0px 0px -12% 0px" });
+    for (const el of els) {
+      if (el.getBoundingClientRect().top < window.innerHeight * 0.92) continue;
+      el.classList.add("reveal-pre");
+      io.observe(el);
+    }
+    if (steps && steps.getBoundingClientRect().top < window.innerHeight * 0.85) steps.classList.add("in");
+    else if (steps && !steps.closest("[data-reveal]")) io.observe(steps);
     return () => io.disconnect();
   }, []);
 }
@@ -89,6 +107,145 @@ function useTilt() {
     });
     return () => cleanups.forEach((c) => c());
   }, []);
+}
+
+/** A custom cursor: a dot that follows exactly and a ring that trails it. The ring grows over
+    links and buttons and turns into a labelled "view" disc over project screenshots. Buttons
+    also lean toward the pointer. Mouse only; touch and reduced-motion users get the normal cursor
+    or no smoothing. */
+function Cursor({ label }: { label: string }) {
+  const dot = useRef<HTMLDivElement>(null);
+  const ring = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const root = document.documentElement;
+    let x = -100, y = -100, rx = x, ry = y, raf = 0, shown = false;
+    let magnet: HTMLElement | null = null;
+
+    const tick = () => {
+      rx += (x - rx) * (reduce ? 1 : 0.18);
+      ry += (y - ry) * (reduce ? 1 : 0.18);
+      if (dot.current) dot.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      if (ring.current) ring.current.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+      raf = Math.abs(x - rx) + Math.abs(y - ry) > 0.1 ? requestAnimationFrame(tick) : 0;
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+
+    const setState = (target: EventTarget | null) => {
+      const el = target instanceof Element ? target : null;
+      const shot = el?.closest(".projectShot");
+      const text = el?.closest("input, textarea, select");
+      const link = el?.closest("a, button, label, summary");
+      root.dataset.cursor = text ? "hidden" : shot ? "view" : link ? "link" : "";
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (!shown) { shown = true; root.classList.add("hasCursor"); rx = e.clientX; ry = e.clientY; }
+      x = e.clientX; y = e.clientY;
+      setState(e.target);
+      kick();
+      const btn = (e.target as Element | null)?.closest<HTMLElement>(".btn");
+      if (magnet && magnet !== btn) { magnet.style.removeProperty("--mx"); magnet.style.removeProperty("--my"); magnet = null; }
+      if (btn && !reduce) {
+        const r = btn.getBoundingClientRect();
+        btn.style.setProperty("--mx", `${(x - (r.left + r.width / 2)) * 0.18}px`);
+        btn.style.setProperty("--my", `${(y - (r.top + r.height / 2)) * 0.28}px`);
+        magnet = btn;
+      }
+    };
+    const onLeave = () => { root.dataset.cursor = "hidden"; };
+    const onDown = () => { root.dataset.press = "1"; };
+    const onUp = () => { delete root.dataset.press; };
+
+    window.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerleave", onLeave);
+    window.addEventListener("pointerdown", onDown);
+    window.addEventListener("pointerup", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
+      cancelAnimationFrame(raf);
+      root.classList.remove("hasCursor");
+      delete root.dataset.cursor;
+    };
+  }, []);
+
+  return (
+    <>
+      <div className="cursorRing" ref={ring} aria-hidden="true"><span className="ringShape"><span className="ringLabel">{label}</span></span></div>
+      <div className="cursorDot" ref={dot} aria-hidden="true" />
+    </>
+  );
+}
+
+/** A fixed field of dots behind the whole page. Near the pointer the dots swell, turn cobalt and
+    are pushed away; scrolling drifts the whole field. Drawn only while something is changing. */
+function Backdrop() {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const GAP = 34, REACH = 190;
+    let w = 0, h = 0, dpr = 1, raf = 0;
+    let tx = -1000, ty = -1000, mx = tx, my = ty, lastY = -1;
+
+    const size = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth; h = window.innerHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      lastY = -1; kick();
+    };
+
+    const draw = () => {
+      raf = 0;
+      mx += (tx - mx) * 0.2; my += (ty - my) * 0.2;
+      const sy = window.scrollY;
+      ctx.clearRect(0, 0, w, h);
+      const off = (((-sy * 0.18) % GAP) + GAP) % GAP;
+      for (let gy = -GAP + off; gy < h + GAP; gy += GAP) {
+        for (let gx = GAP / 2; gx < w + GAP; gx += GAP) {
+          const dx = gx - mx, dy = gy - my;
+          const d = Math.hypot(dx, dy);
+          const near = d < REACH ? 1 - d / REACH : 0;
+          const push = near * near * 14;
+          const px = d > 0.1 ? gx + (dx / d) * push : gx;
+          const py = d > 0.1 ? gy + (dy / d) * push : gy;
+          ctx.beginPath();
+          ctx.arc(px, py, 1.3 + near * 3, 0, Math.PI * 2);
+          ctx.fillStyle = near > 0.02 ? `rgba(43, 68, 255, ${0.14 + near * 0.6})` : "rgba(11, 18, 38, 0.13)";
+          ctx.fill();
+        }
+      }
+      lastY = sy;
+      if (Math.abs(tx - mx) + Math.abs(ty - my) > 0.5) raf = requestAnimationFrame(draw);
+    };
+    function kick() { if (!raf) raf = requestAnimationFrame(draw); }
+
+    const onMove = (e: PointerEvent) => { tx = e.clientX; ty = e.clientY; kick(); };
+    const onScroll = () => { if (window.scrollY !== lastY) kick(); };
+    size();
+    window.addEventListener("resize", size);
+    if (!reduce) window.addEventListener("scroll", onScroll, { passive: true });
+    if (fine && !reduce) window.addEventListener("pointermove", onMove);
+    return () => {
+      window.removeEventListener("resize", size);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pointermove", onMove);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  return <canvas ref={ref} className="backdrop" aria-hidden="true" />;
 }
 
 function Nav({ t, lang, setLang }: { t: Copy; lang: Lang; setLang: (l: Lang) => void }) {
@@ -146,80 +303,75 @@ function Hero({ t }: { t: Copy }) {
           </div>
           <p className="meta">{t.hero.meta}</p>
         </div>
-        <Stack />
+        <Stack t={t} />
       </div>
     </section>
   );
 }
 
-/* A software stack as three floating layers in real 3D (CSS 3D transforms, inline SVG on each
-   layer). They spread apart once on load, packets of data rise through them, and the whole
-   scene leans toward the pointer. Decorative only, so hidden from assistive tech. */
-function Stack() {
+/* The hero's three floating layers are the three projects. They sit close together on load and
+   fan apart as you scroll through the hero, while the scene turns to face you. Real 3D (CSS 3D
+   transforms); decorative, so hidden from assistive tech. */
+const LAYERS = [
+  { id: "proarda", z: "120px" },
+  { id: "udomi", z: "0px" },
+  { id: "kdrive", z: "-120px" },
+] as const;
+
+function Stack({ t }: { t: Copy }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { el.style.setProperty("--sp", "0.7"); return; }
+
+    const hero = el.closest<HTMLElement>(".hero");
     let raf = 0;
+    const progress = () => {
+      raf = 0;
+      if (!hero) return;
+      const r = hero.getBoundingClientRect();
+      const run = Math.max(r.height - window.innerHeight, window.innerHeight * 0.8);
+      el.style.setProperty("--sp", String(Math.min(1, Math.max(0, -r.top / run)).toFixed(4)));
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(progress); };
+    progress();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    let praf = 0;
     const onMove = (e: PointerEvent) => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
+      cancelAnimationFrame(praf);
+      praf = requestAnimationFrame(() => {
         el.style.setProperty("--px", String((e.clientX / window.innerWidth - 0.5) * 2));
         el.style.setProperty("--py", String((e.clientY / window.innerHeight - 0.5) * 2));
       });
     };
-    window.addEventListener("pointermove", onMove);
-    return () => { window.removeEventListener("pointermove", onMove); cancelAnimationFrame(raf); };
+    if (fine) window.addEventListener("pointermove", onMove);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("pointermove", onMove);
+      cancelAnimationFrame(raf); cancelAnimationFrame(praf);
+    };
   }, []);
-
-  const packets = [
-    { x: 92, y: 74, d: 0 }, { x: 214, y: 188, d: 1.1 }, { x: 150, y: 120, d: 2.2 }, { x: 60, y: 210, d: 3.1 },
-  ];
 
   return (
     <div className="heroArt" aria-hidden="true" ref={ref}>
       <div className="scene">
         <div className="spin">
-          {/* Data layer, bottom */}
-          <div className="plate plateData" style={{ "--z": "-96px", "--d": "0ms" } as React.CSSProperties}>
-            <svg viewBox="0 0 300 300" fill="none" stroke="currentColor" strokeWidth="2">
-              <text x="22" y="40" className="plateLabel">DB</text>
-              {[0, 1, 2, 3, 4].map((r) => (
-                <g key={r} transform={`translate(0 ${r * 42})`}>
-                  <rect x="22" y="64" width="256" height="30" rx="6" opacity={0.9 - r * 0.12} />
-                  <line x1="92" y1="64" x2="92" y2="94" opacity={0.5} />
-                  <line x1="176" y1="64" x2="176" y2="94" opacity={0.5} />
-                </g>
-              ))}
-            </svg>
-          </div>
-          {/* Logic layer, middle */}
-          <div className="plate plateLogic" style={{ "--z": "0px", "--d": "80ms" } as React.CSSProperties}>
-            <svg viewBox="0 0 300 300" fill="none" stroke="currentColor" strokeWidth="2">
-              <text x="22" y="40" className="plateLabel">API</text>
-              <path d="M70 110 L150 80 L230 120 M70 110 L100 210 L190 220 L230 120 M150 80 L190 220 M100 210 L60 250" opacity="0.7" />
-              {[[70, 110], [150, 80], [230, 120], [100, 210], [190, 220], [60, 250]].map(([x, y]) => (
-                <circle key={`${x}-${y}`} cx={x} cy={y} r="11" className="node" />
-              ))}
-            </svg>
-          </div>
-          {/* Interface layer, top */}
-          <div className="plate plateUi" style={{ "--z": "96px", "--d": "160ms" } as React.CSSProperties}>
-            <svg viewBox="0 0 300 300" fill="none" stroke="currentColor" strokeWidth="2">
-              <text x="22" y="40" className="plateLabel">UI</text>
-              <rect x="22" y="62" width="256" height="30" rx="8" />
-              <rect x="22" y="108" width="120" height="86" rx="10" />
-              <rect x="158" y="108" width="120" height="86" rx="10" />
-              <rect x="22" y="212" width="96" height="36" rx="18" className="uiBtn" />
-              <line x1="140" y1="230" x2="250" y2="230" opacity="0.6" />
-              <line x1="140" y1="244" x2="214" y2="244" opacity="0.6" />
-            </svg>
-          </div>
-          {packets.map((p, i) => (
-            <span key={i} className="packet" style={{ left: `${p.x}px`, top: `${p.y}px`, animationDelay: `${p.d + 1.4}s` }} />
-          ))}
+          {LAYERS.map((l, i) => {
+            const project = t.work.projects.find((p) => p.id === l.id)!;
+            return (
+              <div key={l.id} className="plate" style={{ "--z": l.z, "--d": `${i * 90}ms` } as React.CSSProperties}>
+                <img src={IMAGES[l.id].src} alt="" width={1600} height={1000} decoding="async" />
+                <span className="plateName">{project.name}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -228,7 +380,7 @@ function Stack() {
 
 function Head({ id, title, lead }: { id: string; title: string; lead?: string }) {
   return (
-    <div className="head">
+    <div className="head" data-reveal>
       <h2 id={id}>{title}</h2>
       {lead && <p>{lead}</p>}
     </div>
@@ -246,7 +398,7 @@ function Services({ t }: { t: Copy }) {
         <Head id="services-title" title={t.services.title} lead={t.services.lead} />
         <div className="offers">
           {offers.map(({ key, o, cls }) => (
-            <article key={key} className={`offer ${cls}`}>
+            <article key={key} className={`offer ${cls}`} data-reveal style={{ "--rd": `${offers.findIndex((x) => x.key === key) * 140}ms` } as React.CSSProperties}>
               <h3>{o.title}</h3>
               <p className="offerBody">{o.body}</p>
               <ul>{o.points.map((p) => <li key={p}>{p}</li>)}</ul>
@@ -268,7 +420,7 @@ function Work({ t }: { t: Copy }) {
           {t.work.projects.map((p) => {
             const img = IMAGES[p.id];
             return (
-              <li key={p.id} className="project">
+              <li key={p.id} className="project" data-reveal>
                 <div className="projectText">
                   <p className="tag">{p.own ? t.work.own : t.work.client}</p>
                   <h3>{p.name}</h3>
@@ -294,7 +446,7 @@ function Process({ t }: { t: Copy }) {
     <section id="process" className="section" aria-labelledby="process-title">
       <div className="wrap">
         <Head id="process-title" title={t.process.title} />
-        <ol className="steps">
+        <ol className="steps" data-reveal>
           {t.process.steps.map((s, i) => (
             <li key={s.title}>
               <span className="stepNo" aria-hidden="true">{i + 1}</span>
@@ -311,7 +463,7 @@ function Process({ t }: { t: Copy }) {
 function About({ t }: { t: Copy }) {
   return (
     <section id="about" className="section sectionTint" aria-labelledby="about-title">
-      <div className="wrap aboutGrid">
+      <div className="wrap aboutGrid" data-reveal>
         <img className="portrait" src={`${BASE}work/portrait.webp`} alt={t.about.alt} width={480} height={480} loading="lazy" decoding="async" />
         <div>
           <h2 id="about-title" className="aboutTitle">{t.about.title}</h2>
@@ -377,7 +529,7 @@ function Contact({ t }: { t: Copy }) {
 
   return (
     <section id="contact" className="section contact" aria-labelledby="contact-title">
-      <div className="wrap contactGrid">
+      <div className="wrap contactGrid" data-reveal>
         <div>
           <h2 id="contact-title" className="contactTitle">{c.title}</h2>
           <p className="contactLead">{c.lead}</p>
