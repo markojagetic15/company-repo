@@ -5,8 +5,8 @@ export type Lang = "en" | "hr";
 const en = {
   nav: { work: "Work", services: "Services", process: "How it works", about: "About", contact: "Contact", cta: "Start a project", menu: "Menu", close: "Close", skip: "Skip to content", home: "Back to top" },
   hero: {
-    title: "Web software and websites that keep working after launch.",
-    lead: `${brand.name} is a one-person studio in Zagreb. I build for remote teams and for small businesses, and I run my own products in production.`,
+    title: "Built to keep working after launch.",
+    lead: "I build what your business runs on, and I look after it once it is live. Based in Zagreb, working with small businesses and remote teams.",
     primary: "Start a project",
     secondary: "See the work",
     meta: "Zagreb, Croatia, UTC+1. I work in English and Croatian.",
@@ -18,9 +18,9 @@ const en = {
       title: "Engineering for remote teams",
       body: "Full-stack contract work for product teams: new features, legacy migrations and real-time apps.",
       points: [
-        "React, Next.js and Vue 3 on TypeScript",
-        "Node.js and NestJS with PostgreSQL and Redis",
-        "Legacy modernization with zero-downtime rollouts",
+        "Production-ready code, shipped without hand-holding",
+        "Legacy systems modernized with zero-downtime rollouts",
+        "Full overlap with European hours, US East Coast mornings",
         "Full-time, part-time or fixed-scope",
       ],
       cta: "Discuss a contract",
@@ -53,9 +53,9 @@ const en = {
         own: true,
         summary: "Documents, an infinite canvas and Kanban boards in one page tree, edited live by several people at once.",
         facts: [
-          "Conflict-free live editing with Yjs CRDTs over WebSockets, so two people can type in the same paragraph without overwriting each other.",
-          "NestJS and PostgreSQL back end with Redis, per-page sharing permissions and comment threads.",
-          "Built and run solo: Docker, TLS, rate limiting and nightly verified backups.",
+          "Several people edit the same page at once without ever overwriting each other.",
+          "Sharing permissions per page, and comment threads on text, shapes and cards.",
+          "Built and run by me, with encrypted connections, abuse protection and nightly verified backups.",
         ],
       },
       {
@@ -65,9 +65,9 @@ const en = {
         own: true,
         summary: "A free platform with listings, messaging between adopters and owners, shelter profiles and moderation.",
         facts: [
-          "NestJS and TypeORM API over PostgreSQL, with a React front end in Croatian and English.",
-          "Messaging, notifications, shelter profiles and an admin panel behind two-factor login.",
-          "Production hardening: JWT in httpOnly cookies, Google sign-in, per-route rate limits and GDPR tooling.",
+          "Adopters and owners message each other, and shelters get their own profiles.",
+          "An admin panel behind two-factor login, plus tools for GDPR requests.",
+          "In Croatian and English, with Google sign-in and protection against abuse built in.",
         ],
       },
       {
@@ -76,10 +76,7 @@ const en = {
         kind: "Real estate platform for remote workers",
         own: false,
         summary: "Homes and workspaces for remote workers, with listings on interactive maps.",
-        facts: [
-          "Next.js and TypeScript front end with Mapbox maps over a PostgreSQL back end.",
-          "A component library built on Material UI.",
-        ],
+        facts: [],
       },
       {
         id: "kdrive",
@@ -90,7 +87,7 @@ const en = {
         facts: [
           "Booking requests go straight to the owner's email.",
           "Price lists publish themselves as CSV and XML when prices change.",
-          "React, Node.js and PostgreSQL, hosted and backed up by me.",
+          "Hosted and backed up by me.",
         ],
       },
       {
@@ -99,7 +96,7 @@ const en = {
         kind: "Community site for students",
         own: false,
         summary: "A site for students who learn, travel and share experiences together.",
-        facts: ["Built on WordPress with PHP, jQuery and SCSS."],
+        facts: [],
       },
     ],
   },
@@ -145,8 +142,8 @@ const en = {
 const hr: typeof en = {
   nav: { work: "Radovi", services: "Usluge", process: "Kako radim", about: "O meni", contact: "Kontakt", cta: "Pokrenimo projekt", menu: "Izbornik", close: "Zatvori", skip: "Preskoči na sadržaj", home: "Na vrh" },
   hero: {
-    title: "Web aplikacije i stranice koje rade i nakon lansiranja.",
-    lead: `${brand.name} je jednočlani studio iz Zagreba. Radim za udaljene timove i za mala poduzeća, a vlastite proizvode sam vodim u produkciji.`,
+    title: "Izrađeno da radi i nakon lansiranja.",
+    lead: "Izrađujem ono na čemu vaše poslovanje radi i brinem se o tome nakon lansiranja. Iz Zagreba radim s malim poduzećima i udaljenim timovima.",
     primary: "Pokrenimo projekt",
     secondary: "Pogledaj radove",
     meta: "Zagreb, Hrvatska, UTC+1. Radim na hrvatskom i engleskom.",
@@ -158,9 +155,9 @@ const hr: typeof en = {
       title: "Inženjering za udaljene timove",
       body: "Full-stack ugovorni rad za produktne timove: nove funkcionalnosti, migracije starih sustava i aplikacije u stvarnom vremenu.",
       points: [
-        "React, Next.js i Vue 3 na TypeScriptu",
-        "Node.js i NestJS uz PostgreSQL i Redis",
-        "Modernizacija starih sustava uz isporuku bez zastoja",
+        "Kod spreman za produkciju, isporučen bez stalnog nadzora",
+        "Stari sustavi modernizirani uz isporuku bez zastoja",
+        "Puno preklapanje s europskim radnim vremenom, jutra istočne obale SAD-a",
         "Puno radno vrijeme, pola radnog vremena ili fiksni opseg",
       ],
       cta: "Razgovarajmo o suradnji",
@@ -193,9 +190,9 @@ const hr: typeof en = {
         own: true,
         summary: "Dokumenti, beskonačno platno i Kanban ploče u jednom stablu stranica, koje više osoba uređuje istovremeno.",
         facts: [
-          "Uređivanje bez sukoba pomoću Yjs CRDT-a preko WebSocketa: dvoje ljudi može tipkati u istom odlomku bez prepisivanja tuđeg rada.",
-          "NestJS i PostgreSQL pozadina s Redisom, dozvolama dijeljenja po stranici i nitima komentara.",
-          "Izrađeno i vođeno samostalno: Docker, TLS, ograničenje zahtjeva i noćne provjerene sigurnosne kopije.",
+          "Više ljudi istovremeno uređuje istu stranicu bez da ikad prepišu tuđi rad.",
+          "Dozvole dijeljenja po stranici i niti komentara na tekstu, oblicima i karticama.",
+          "Izradio sam i vodim ga sam, sa šifriranim vezama, zaštitom od zlouporabe i noćnim provjerenim sigurnosnim kopijama.",
         ],
       },
       {
@@ -205,9 +202,9 @@ const hr: typeof en = {
         own: true,
         summary: "Besplatna platforma s oglasima, porukama između udomitelja i vlasnika, profilima skloništa i moderacijom.",
         facts: [
-          "NestJS i TypeORM API nad PostgreSQL-om, uz React sučelje na hrvatskom i engleskom.",
-          "Poruke, obavijesti, profili skloništa i administracija uz dvofaktorsku prijavu.",
-          "Zaštita za produkciju: JWT u httpOnly kolačićima, prijava putem Googlea, ograničenja zahtjeva po ruti i alati za GDPR.",
+          "Udomitelji i vlasnici razmjenjuju poruke, a skloništa imaju vlastite profile.",
+          "Administracija iza dvofaktorske prijave i alati za GDPR zahtjeve.",
+          "Na hrvatskom i engleskom, s prijavom putem Googlea i ugrađenom zaštitom od zlouporabe.",
         ],
       },
       {
@@ -216,10 +213,7 @@ const hr: typeof en = {
         kind: "Platforma za nekretnine za radnike na daljinu",
         own: false,
         summary: "Domovi i radni prostori za ljude koji rade na daljinu, s oglasima na interaktivnim kartama.",
-        facts: [
-          "Next.js i TypeScript sučelje s Mapbox kartama nad PostgreSQL pozadinom.",
-          "Biblioteka komponenti izgrađena na Material UI-ju.",
-        ],
+        facts: [],
       },
       {
         id: "kdrive",
@@ -230,7 +224,7 @@ const hr: typeof en = {
         facts: [
           "Zahtjevi za rezervaciju stižu izravno vlasniku na e-mail.",
           "Cjenici se sami objavljuju kao CSV i XML kad se promijene cijene.",
-          "React, Node.js i PostgreSQL, hosting i sigurnosne kopije vodim ja.",
+          "Hosting i sigurnosne kopije vodim ja.",
         ],
       },
       {
@@ -239,7 +233,7 @@ const hr: typeof en = {
         kind: "Zajednica za studente",
         own: false,
         summary: "Web stranica za studente koji uče, putuju i dijele iskustva.",
-        facts: ["Izrađeno na WordPressu uz PHP, jQuery i SCSS."],
+        facts: [],
       },
     ],
   },

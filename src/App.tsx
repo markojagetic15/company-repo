@@ -29,7 +29,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = lang === "hr" ? `${brand.name}, web aplikacije i stranice` : `${brand.name}, web software and websites`;
+    document.title = lang === "hr" ? `${brand.name}, izrađeno da radi i nakon lansiranja` : `${brand.name}, built to keep working after launch`;
     try { localStorage.setItem("lang", lang); } catch { /* ignore */ }
   }, [lang]);
 
@@ -428,7 +428,7 @@ function Work({ t }: { t: Copy }) {
                   <h3>{p.name}</h3>
                   <p className="kind">{p.kind}</p>
                   <p className="summary">{p.summary}</p>
-                  <ul className="facts">{p.facts.map((f) => <li key={f}>{f}</li>)}</ul>
+                  {p.facts.length > 0 && <ul className="facts">{p.facts.map((f) => <li key={f}>{f}</li>)}</ul>}
                   <a className="link" href={img.link} target="_blank" rel="noreferrer">{t.work.visit} {host(img.link)}</a>
                 </div>
                 <a className="projectShot" href={img.link} target="_blank" rel="noreferrer" aria-label={`${t.work.visit} ${p.name}`}>

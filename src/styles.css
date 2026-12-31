@@ -165,8 +165,8 @@ p { text-wrap: pretty; }
 .tag { display: inline-block; font-size: 14px; font-weight: 700; padding: 3px 12px; border-radius: 999px; background: var(--white); border: 1px solid var(--line); color: var(--ink-2); }
 .project h3 { margin-top: 14px; font-size: clamp(40px, 4.6vw, 68px); letter-spacing: -0.045em; }
 .kind { margin-top: 8px; font-size: 19px; font-weight: 700; color: var(--cobalt); }
-.summary { margin-top: 16px; font-size: 19px; color: var(--ink-2); max-width: 44ch; }
-.facts { display: grid; gap: 12px; margin: 20px 0 24px; font-size: 16px; line-height: 1.5; color: var(--ink-2); max-width: 50ch; }
+.summary { margin: 16px 0 20px; font-size: 19px; color: var(--ink-2); max-width: 44ch; }
+.facts { display: grid; gap: 12px; margin: 0 0 24px; font-size: 16px; line-height: 1.5; color: var(--ink-2); max-width: 50ch; }
 .facts li { position: relative; padding-left: 20px; }
 .facts li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 8px; height: 8px; border-radius: 50%; background: var(--cobalt); }
 .projectShot { display: block; transition: transform 250ms var(--ease-out); will-change: transform; overflow: hidden; border-radius: 16px; border: 1px solid var(--line); background: var(--white); box-shadow: 0 30px 60px -28px rgba(11, 18, 38, 0.4); aspect-ratio: 16 / 10; }
