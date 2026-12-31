@@ -23,9 +23,51 @@ function initialLang(): Lang {
   return navigator.language.toLowerCase().startsWith("hr") ? "hr" : "en";
 }
 
+/* A short fake loader: the wordmark, a progress line in the aurora colours and swaying curtains, then
+   it fades out onto the live aurora and the hero title rises in. Skipped with reduced motion
+   (index.html only sets data-loading when motion is allowed). */
+function Loader({ out, onFilled }: { out: boolean; onFilled: () => void }) {
+  const bar = useRef<HTMLElement>(null);
+  const num = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const T = 1300, t0 = performance.now();
+    let raf = 0;
+    const f = (now: number) => {
+      const k = Math.min(1, (now - t0) / T);
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      if (bar.current) bar.current.style.transform = `scaleX(${e})`;
+      if (num.current) num.current.textContent = String(Math.round(e * 100));
+      if (k < 1) raf = requestAnimationFrame(f); else onFilled();
+    };
+    raf = requestAnimationFrame(f);
+    return () => cancelAnimationFrame(raf);
+  }, [onFilled]);
+
+  return (
+    <div className={out ? "loader out" : "loader"} role="status" aria-label="Loading">
+      <span className="lc" /><span className="lc" /><span className="lc" />
+      <div className="loaderIn">
+        <p className="loaderMark">{brand.name}</p>
+        <div className="loaderRow">
+          <span className="loaderLine"><i ref={bar} /></span>
+          <span className="loaderNum" ref={num}>0</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [lang, setLang] = useState<Lang>(initialLang);
+  const [phase, setPhase] = useState<"run" | "out" | "done">(() => (document.documentElement.dataset.loading ? "run" : "done"));
   const t = copy[lang];
+
+  const onFilled = useRef(() => {
+    delete document.documentElement.dataset.loading;
+    setPhase("out");
+    window.setTimeout(() => setPhase("done"), 900);
+  }).current;
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -38,6 +80,7 @@ export default function App() {
 
   return (
     <>
+      {phase !== "done" && <Loader out={phase === "out"} onFilled={onFilled} />}
       <LightField />
       <Cursor label={t.work.visit} />
       <a className="skip" href="#main">{t.nav.skip}</a>
