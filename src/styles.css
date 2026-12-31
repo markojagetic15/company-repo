@@ -80,7 +80,7 @@ main, .footer { position: relative; z-index: 1; }
 @media (hover: hover) and (pointer: fine) { .link:hover { color: var(--green); } }
 
 /* ---- Nav ---- */
-.nav { position: fixed; inset: 0 0 auto 0; z-index: 50; background: rgba(5, 8, 22, 0.9); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid var(--line); }
+.nav { position: fixed; inset: 0 0 auto 0; z-index: 50; background: none; border: 0; text-shadow: 0 1px 14px rgba(5, 8, 22, 0.8); }
 .navIn { height: var(--nav-h); display: flex; align-items: center; gap: 24px; }
 .mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; letter-spacing: -0.02em; text-decoration: none; min-height: 44px; }
 .markDot { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--text); position: relative; }
@@ -144,10 +144,7 @@ main, .footer { position: relative; z-index: 1; }
 /* ---- Offers ---- */
 .offers { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; }
 .offerNo { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 22px; border-radius: 50%; border: 1px solid var(--sun); color: var(--sun); font-weight: 800; box-shadow: 0 0 24px -4px rgba(255, 200, 107, 0.5); }
-.offer { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; padding: clamp(28px, 3.6vw, 48px); border-radius: 24px; background: var(--card); border: 1px solid var(--line); }
-.offer::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(70% 55% at 15% 0%, var(--glow), transparent 70%); }
-.offerBlue { --glow: rgba(94, 242, 180, 0.22); }
-.offerInk { --glow: rgba(169, 140, 255, 0.24); }
+.offer { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; padding: clamp(28px, 3.6vw, 48px); border-radius: 24px; background: none; border: 1px solid var(--line); }
 .offer > * { position: relative; }
 .offer h3 { font-size: clamp(28px, 3vw, 40px); max-width: 16ch; }
 .offerBody { margin-top: 14px; font-size: 19px; line-height: 1.5; max-width: 38ch; color: var(--muted); }
