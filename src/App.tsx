@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import brand from "../brand.json";
 import { copy, type Lang, type Copy } from "./i18n";
 
@@ -39,7 +38,7 @@ export default function App() {
 
   return (
     <>
-      <Backdrop />
+      <Aurora />
       <Cursor label={t.work.visit} />
       <a className="skip" href="#main">{t.nav.skip}</a>
       <Nav t={t} lang={lang} setLang={setLang} />
@@ -185,70 +184,120 @@ function Cursor({ label }: { label: string }) {
   );
 }
 
-/** A fixed field of dots behind the whole page. Near the pointer the dots swell, turn cobalt and
-    are pushed away; scrolling drifts the whole field. Drawn only while something is changing. */
-function Backdrop() {
+/** The night sky behind the whole page: stars and three layered aurora curtains, drawn by a small
+    fragment shader at reduced resolution. The curtains lean toward the pointer, lift as you scroll
+    down and calm down so text stays readable. Without WebGL the CSS night gradient shows instead;
+    with reduced motion it draws a single still frame. */
+const VERT = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }";
+const FRAG = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 uRes; uniform float uTime; uniform vec2 uMouse; uniform float uScroll;
+
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p){
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ v += a * noise(p); p *= 2.0; a *= 0.5; } return v; }
+
+void main(){
+  vec2 frag = gl_FragCoord.xy / uRes;
+  float asp = uRes.x / uRes.y;
+  vec2 uv = vec2(frag.x * asp, frag.y);
+  float t = uTime;
+
+  vec3 sky = mix(vec3(0.016, 0.022, 0.06), vec3(0.03, 0.05, 0.12), pow(1.0 - frag.y, 1.6));
+  sky += vec3(0.0, 0.045, 0.05) * smoothstep(0.4, 0.0, frag.y);
+
+  vec2 g = uv * 80.0; vec2 id = floor(g); vec2 f = fract(g) - 0.5;
+  float h = hash(id);
+  float star = step(0.986, h) * smoothstep(0.26, 0.0, length(f + (vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5) * 0.5));
+  star *= 0.55 + 0.45 * sin(t * (0.8 + h * 3.0) + h * 40.0);
+  sky += vec3(0.78, 0.88, 1.0) * star;
+
+  vec3 aur = vec3(0.0);
+  for (int i = 0; i < 3; i++){
+    float fi = float(i);
+    float x = uv.x * 1.25 + fi * 2.7 + (uMouse.x - 0.5) * 0.55;
+    float drift = t * (0.045 + fi * 0.018);
+    float base = 0.60 + fi * 0.07 + (fbm(vec2(x * 0.9 + drift, fi * 3.0)) - 0.5) * 0.44 - uScroll * 0.4 + (uMouse.y - 0.5) * 0.06;
+    float d = frag.y - base;
+    float rays = fbm(vec2(x * 13.0 + fi * 7.0, t * 0.07));
+    float curtain = smoothstep(-0.012, 0.02, d) * exp(-max(d, 0.0) * (3.0 + fi));
+    curtain += exp(d * 22.0) * step(d, 0.0) * 0.1;
+    float inten = curtain * (0.3 + 1.0 * rays);
+    vec3 c = mix(vec3(0.22, 1.0, 0.62), vec3(0.16, 0.78, 0.95), smoothstep(0.0, 0.25, d));
+    c = mix(c, vec3(0.62, 0.42, 1.0), smoothstep(0.12, 0.6, d) * (0.55 + 0.2 * fi));
+    aur += c * inten * (0.58 - fi * 0.11);
+  }
+  float calm = mix(1.0, 0.5, clamp(uScroll, 0.0, 1.0));
+  vec3 col = sky + aur * calm * 0.95;
+  col *= 1.0 - 0.28 * pow(length(frag - 0.5) * 1.15, 2.0);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+function Aurora() {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const canvas = ref.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
+    const cv = ref.current;
+    if (!cv) return;
+    const gl = cv.getContext("webgl", { antialias: false, alpha: false, powerPreference: "low-power" });
+    if (!gl) { cv.style.display = "none"; return; }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const GAP = 34, REACH = 190;
-    let w = 0, h = 0, dpr = 1, raf = 0;
-    let tx = -1000, ty = -1000, mx = tx, my = ty, lastY = -1;
 
+    const compile = (type: number, src: string) => {
+      const sh = gl.createShader(type)!;
+      gl.shaderSource(sh, src); gl.compileShader(sh);
+      return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
+    };
+    const vs = compile(gl.VERTEX_SHADER, VERT), fs = compile(gl.FRAGMENT_SHADER, FRAG);
+    if (!vs || !fs) { cv.style.display = "none"; return; }
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { cv.style.display = "none"; return; }
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "p");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const uRes = gl.getUniformLocation(prog, "uRes"), uTime = gl.getUniformLocation(prog, "uTime");
+    const uMouse = gl.getUniformLocation(prog, "uMouse"), uScroll = gl.getUniformLocation(prog, "uScroll");
+
+    let raf = 0, mx = 0.5, my = 0.5, tx = 0.5, ty = 0.5;
+    const t0 = performance.now();
     const size = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth; h = window.innerHeight;
-      canvas.width = w * dpr; canvas.height = h * dpr;
-      canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      lastY = -1; kick();
+      const k = window.innerWidth < 700 ? 0.4 : 0.5;
+      cv.width = Math.max(2, Math.round(window.innerWidth * k));
+      cv.height = Math.max(2, Math.round(window.innerHeight * k));
+      gl.viewport(0, 0, cv.width, cv.height);
     };
-
-    const draw = () => {
-      raf = 0;
-      mx += (tx - mx) * 0.2; my += (ty - my) * 0.2;
-      const sy = window.scrollY;
-      ctx.clearRect(0, 0, w, h);
-      const off = (((-sy * 0.18) % GAP) + GAP) % GAP;
-      for (let gy = -GAP + off; gy < h + GAP; gy += GAP) {
-        for (let gx = GAP / 2; gx < w + GAP; gx += GAP) {
-          const dx = gx - mx, dy = gy - my;
-          const d = Math.hypot(dx, dy);
-          const near = d < REACH ? 1 - d / REACH : 0;
-          const push = near * near * 14;
-          const px = d > 0.1 ? gx + (dx / d) * push : gx;
-          const py = d > 0.1 ? gy + (dy / d) * push : gy;
-          ctx.beginPath();
-          ctx.arc(px, py, 1.3 + near * 3, 0, Math.PI * 2);
-          ctx.fillStyle = near > 0.02 ? `rgba(43, 68, 255, ${0.14 + near * 0.6})` : "rgba(11, 18, 38, 0.13)";
-          ctx.fill();
-        }
-      }
-      lastY = sy;
-      if (Math.abs(tx - mx) + Math.abs(ty - my) > 0.5) raf = requestAnimationFrame(draw);
+    const render = () => {
+      mx += (tx - mx) * 0.04; my += (ty - my) * 0.04;
+      gl.uniform2f(uRes, cv.width, cv.height);
+      gl.uniform1f(uTime, reduce ? 14 : (performance.now() - t0) / 1000);
+      gl.uniform2f(uMouse, mx, my);
+      gl.uniform1f(uScroll, clamp01(window.scrollY / (window.innerHeight * 2.5)));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
-    function kick() { if (!raf) raf = requestAnimationFrame(draw); }
+    const loop = () => { render(); raf = requestAnimationFrame(loop); };
+    const onMove = (e: PointerEvent) => { tx = e.clientX / window.innerWidth; ty = 1 - e.clientY / window.innerHeight; };
 
-    const onMove = (e: PointerEvent) => { tx = e.clientX; ty = e.clientY; kick(); };
-    const onScroll = () => { if (window.scrollY !== lastY) kick(); };
     size();
-    window.addEventListener("resize", size);
-    if (!reduce) window.addEventListener("scroll", onScroll, { passive: true });
-    if (fine && !reduce) window.addEventListener("pointermove", onMove);
-    return () => {
-      window.removeEventListener("resize", size);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("pointermove", onMove);
-      cancelAnimationFrame(raf);
-    };
+    window.addEventListener("resize", () => { size(); if (reduce) render(); });
+    if (reduce) { render(); window.addEventListener("scroll", render, { passive: true }); return; }
+    window.addEventListener("pointermove", onMove);
+    raf = requestAnimationFrame(loop);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("pointermove", onMove); };
   }, []);
 
-  return <canvas ref={ref} className="backdrop" aria-hidden="true" />;
+  return <canvas ref={ref} className="aurora" aria-hidden="true" />;
 }
 
 function Nav({ t, lang, setLang }: { t: Copy; lang: Lang; setLang: (l: Lang) => void }) {
@@ -306,142 +355,175 @@ function Hero({ t }: { t: Copy }) {
           </div>
           <p className="meta">{t.hero.meta}</p>
         </div>
-        <Stack t={t} />
+        <Orbits t={t} />
       </div>
     </section>
   );
 }
 
-/* The three floating layers are the projects, and they follow you down the page.
-   In the hero they sit in the pinned frame and fan apart as you scroll. Past the hero the same
-   object lifts out of the frame and docks in a corner (desktop only), where it reacts to the
-   section you are in: it turns toward you in Work and pulls out the layer of the project being
-   read, and it collapses into one stack at Contact. Real 3D (CSS 3D transforms). Mouse-only
-   affordance, so it is hidden from assistive tech; the page works without it. */
-const LAYERS = [
-  { id: "proarda", z: "120px" },
-  { id: "udomi", z: "0px" },
-  { id: "kdrive", z: "-120px" },
-] as const;
-
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-function Stack({ t }: { t: Copy }) {
-  const holder = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // On wide screens the scene is rendered at page level (a portal) so it can float above every
-  // section; the hero's frame only holds its place. On phones it stays inline in the hero.
-  const [desk, setDesk] = useState(() => !reduce && window.innerWidth >= 900);
-  useEffect(() => {
-    const on = () => setDesk(!reduce && window.innerWidth >= 900);
-    window.addEventListener("resize", on);
-    return () => window.removeEventListener("resize", on);
-  }, [reduce]);
+/* The projects as planets. Each one circles a glowing core on its own tilted orbit, and is lit from
+   the core: the bright side always faces it. The scene is projected by hand (rotation matrices plus
+   perspective) so planets can pass in front of and behind the core, rings fade where they are
+   far away, and the pointer and scroll turn the whole system. Hover a planet to slow it down. */
+const BODIES = [
+  { id: "proarda", r: 0.34, inc: 0.38, node: 0.3, w: 0.34, ph: 0.4, size: 92, ring: "94, 242, 180" },
+  { id: "udomi", r: 0.5, inc: 0.62, node: 2.2, w: 0.25, ph: 2.3, size: 86, ring: "169, 140, 255" },
+  { id: "dwell", r: 0.64, inc: 0.22, node: 4.4, w: 0.19, ph: 3.9, size: 76, ring: "55, 210, 220" },
+  { id: "kdrive", r: 0.78, inc: 0.82, node: 1.1, w: 0.15, ph: 5.2, size: 80, ring: "255, 200, 107" },
+  { id: "oa", r: 0.92, inc: 0.46, node: 3.4, w: 0.11, ph: 1.2, size: 70, ring: "94, 242, 180" },
+] as const;
+
+function Orbits({ t }: { t: Copy }) {
+  const box = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const planets = useRef<(HTMLAnchorElement | null)[]>([]);
 
   useEffect(() => {
-    const box = holder.current, el = stage.current;
-    if (!box || !el) return;
-    if (reduce) { el.style.setProperty("--sp", "0.7"); return; }
+    const el = box.current, cv = canvas.current;
+    const ctx = cv?.getContext("2d");
+    if (!el || !cv || !ctx) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const hero = box.closest<HTMLElement>(".hero");
-    let raf = 0;
-    const SECTIONS = ["services", "work", "process", "about", "contact"];
+    let W = 0, raf = 0, visible = true;
+    let speed = 1, targetSpeed = 1, px = 0, py = 0, tpx = 0, tpy = 0, last = performance.now();
+    const angles: number[] = BODIES.map((b) => b.ph);
 
-    const update = () => {
-      raf = 0;
-      if (!hero) return;
-      const vw = window.innerWidth, vh = window.innerHeight;
-      const hr = hero.getBoundingClientRect();
-      const run = Math.max(hr.height - vh, vh * 0.8);
-      const scrolled = -hr.top;
-      el.style.setProperty("--sp", clamp01(scrolled / (run * 0.6)).toFixed(4));
-
-      if (!desk) { el.dataset.view = "hero"; return; }
-      const e = clamp01((scrolled - run * 0.55) / (run * 0.45));
-
-      const r = box.getBoundingClientRect();
-      const aw = r.width;
-      const D = Math.min(250, Math.max(180, vw * 0.16));
-
-      // Which section is under the middle of the screen?
-      let view = "hero";
-      if (e >= 1) {
-        view = "services";
-        for (const id of SECTIONS) {
-          const sec = document.getElementById(id);
-          if (!sec) continue;
-          const sr = sec.getBoundingClientRect();
-          if (sr.top <= vh * 0.5 && sr.bottom > vh * 0.5) view = id;
-        }
-      }
-      let active = "-1";
-      if (view === "work") {
-        for (const it of Array.from(document.querySelectorAll<HTMLElement>(".project"))) {
-          const ir = it.getBoundingClientRect();
-          if (ir.top <= vh * 0.5 && ir.bottom > vh * 0.5) active = String(LAYERS.findIndex((l) => `project-${l.id}` === it.id));
-        }
-      }
-      el.dataset.view = view;
-      el.dataset.active = active;
-
-      const ee = e * e * (3 - 2 * e);
-      const dockX = view === "contact" ? 28 : vw - D - 28;
-      const dockY = vh - D - 28;
-      const x = lerp(r.left, dockX, ee), y = lerp(r.top, dockY, ee), sc = lerp(1, D / aw, ee);
-      el.style.visibility = "visible";
-      el.style.width = `${aw}px`;
-      el.style.height = `${aw}px`;
-      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
-      // Once docked, a change of corner (Contact) glides instead of snapping.
-      el.classList.toggle("docked", e >= 1);
+    const resize = () => {
+      W = el.getBoundingClientRect().width;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = cv.height = Math.round(W * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
 
-    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    let praf = 0;
-    const onMove = (ev: PointerEvent) => {
-      cancelAnimationFrame(praf);
-      praf = requestAnimationFrame(() => {
-        el.style.setProperty("--px", String((ev.clientX / window.innerWidth - 0.5) * 2));
-        el.style.setProperty("--py", String((ev.clientY / window.innerHeight - 0.5) * 2));
+    // Point on orbit i at angle th, through the orbit's own tilt, then the camera (yaw, pitch).
+    const place = (i: number, th: number, yaw: number, pitch: number) => {
+      const b = BODIES[i];
+      const R = b.r * W * 0.46;
+      let x = R * Math.cos(th), y = R * Math.sin(th), z = 0;
+      const ci = Math.cos(b.inc), si = Math.sin(b.inc);
+      [y, z] = [y * ci - z * si, y * si + z * ci];
+      const cn = Math.cos(b.node), sn = Math.sin(b.node);
+      [x, y] = [x * cn - y * sn, x * sn + y * cn];
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      [x, y] = [x * cy - y * sy, x * sy + y * cy];
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      [y, z] = [y * cp - z * sp, y * sp + z * cp];
+      const F = W * 1.6;
+      const s = F / (F - z);
+      return { x: W / 2 + x * s, y: W / 2 + y * s, z: z / (W * 0.46), s };
+    };
+
+    const draw = (dt: number) => {
+      speed += (targetSpeed - speed) * 0.08;
+      px += (tpx - px) * 0.06; py += (tpy - py) * 0.06;
+      const sc = clamp01(window.scrollY / (window.innerHeight * 0.9));
+      const yaw = -0.55 + px * 0.3 + Math.sin(performance.now() / 11000) * 0.12;
+      const pitch = lerp(1.1, 0.62, sc) + py * 0.1;
+
+      ctx.clearRect(0, 0, W, W);
+      BODIES.forEach((b, i) => {
+        angles[i] += b.w * dt * speed;
+        // Ring, split into the near half (bright) and far half (faint).
+        const near = new Path2D(), far = new Path2D();
+        const N = 96;
+        for (let k = 0; k < N; k++) {
+          const p1 = place(i, (k / N) * Math.PI * 2, yaw, pitch);
+          const p2 = place(i, ((k + 1) / N) * Math.PI * 2, yaw, pitch);
+          const path = p1.z + p2.z > 0 ? near : far;
+          path.moveTo(p1.x, p1.y); path.lineTo(p2.x, p2.y);
+        }
+        ctx.lineCap = "round";
+        ctx.strokeStyle = `rgba(${b.ring}, 0.13)`; ctx.lineWidth = 1; ctx.stroke(far);
+        ctx.strokeStyle = `rgba(${b.ring}, 0.12)`; ctx.lineWidth = 6; ctx.stroke(near);
+        ctx.strokeStyle = `rgba(${b.ring}, 0.55)`; ctx.lineWidth = 1.5; ctx.stroke(near);
+
+        const pos = place(i, angles[i], yaw, pitch);
+        const node = planets.current[i];
+        if (node) {
+          const half = b.size / 2;
+          node.style.transform = `translate3d(${(pos.x - half).toFixed(1)}px, ${(pos.y - half).toFixed(1)}px, 0) scale(${(pos.s * W / 640).toFixed(3)})`;
+          node.style.zIndex = String(Math.round(1000 + pos.z * 400));
+          // The bright side faces the core, which sits at the centre of the box.
+          const dx = W / 2 - pos.x, dy = W / 2 - pos.y, d = Math.hypot(dx, dy) || 1;
+          node.style.setProperty("--lx", `${50 + (dx / d) * 30}%`);
+          node.style.setProperty("--ly", `${50 + (dy / d) * 30}%`);
+          node.style.setProperty("--dim", String(0.62 + 0.38 * clamp01((pos.z + 1) / 2)));
+        }
       });
     };
-    if (fine) window.addEventListener("pointermove", onMove);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      window.removeEventListener("pointermove", onMove);
-      cancelAnimationFrame(raf); cancelAnimationFrame(praf);
-    };
-  }, [desk, reduce]);
 
-  const stageEl = (
-      <div className={desk ? "stage fixed" : "stage"} ref={stage} data-view="hero" aria-hidden="true" style={desk ? { visibility: "hidden" } : undefined}>
-        <div className="scene">
-          <div className="spin">
-            {LAYERS.map((l, i) => {
-              const project = t.work.projects.find((p) => p.id === l.id)!;
-              return (
-                <a key={l.id} href={`#project-${l.id}`} tabIndex={-1} className="plate" style={{ "--z": l.z, "--d": `${i * 90}ms` } as React.CSSProperties}>
-                  <span className="plateImg"><img src={IMAGES[l.id].src} alt="" width={1600} height={1000} decoding="async" /></span>
-                  <span className="glare" />
-                  <span className="plateName">{project.name}</span>
-                </a>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-  );
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!visible) { raf = 0; return; }
+      draw(dt);
+      raf = requestAnimationFrame(frame);
+    };
+
+    const onMove = (e: PointerEvent) => {
+      tpx = (e.clientX / window.innerWidth - 0.5) * 2;
+      tpy = (e.clientY / window.innerHeight - 0.5) * 2;
+    };
+    const slow = () => { targetSpeed = 0.1; };
+    const fast = () => { targetSpeed = 1; };
+
+    resize();
+    window.addEventListener("resize", resize);
+    const nodes = planets.current.filter((n): n is HTMLAnchorElement => !!n);
+    nodes.forEach((n) => {
+      n.addEventListener("pointerenter", slow); n.addEventListener("pointerleave", fast);
+      n.addEventListener("focus", slow); n.addEventListener("blur", fast);
+    });
+
+    if (reduce) {
+      draw(0);
+      window.addEventListener("scroll", () => draw(0), { passive: true });
+    } else {
+      if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) window.addEventListener("pointermove", onMove);
+      const io = new IntersectionObserver(([en]) => {
+        visible = en.isIntersecting;
+        if (visible && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+      });
+      io.observe(el);
+      raf = requestAnimationFrame(frame);
+      return () => {
+        io.disconnect();
+        window.removeEventListener("resize", resize);
+        window.removeEventListener("pointermove", onMove);
+        cancelAnimationFrame(raf);
+        nodes.forEach((n) => {
+          n.removeEventListener("pointerenter", slow); n.removeEventListener("pointerleave", fast);
+          n.removeEventListener("focus", slow); n.removeEventListener("blur", fast);
+        });
+      };
+    }
+    return () => window.removeEventListener("resize", resize);
+  }, []);
 
   return (
-    <div className="heroArt" ref={holder}>
-      {desk ? createPortal(stageEl, document.body) : stageEl}
+    <div className="orbit" ref={box}>
+      <canvas ref={canvas} aria-hidden="true" />
+      <div className="sun" aria-hidden="true" />
+      {BODIES.map((b, i) => {
+        const project = t.work.projects.find((p) => p.id === b.id)!;
+        return (
+          <a
+            key={b.id}
+            ref={(n) => { planets.current[i] = n; }}
+            href={`#project-${b.id}`}
+            className="planet"
+            style={{ width: b.size, height: b.size } as React.CSSProperties}
+            aria-label={`${project.name}: ${project.kind}`}
+          >
+            <img src={IMAGES[b.id].src} alt="" width={160} height={100} decoding="async" />
+            <span className="shade" />
+            <span className="planetLabel">{project.name}</span>
+          </a>
+        );
+      })}
     </div>
   );
 }
