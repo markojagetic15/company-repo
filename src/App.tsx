@@ -32,7 +32,7 @@ function Loader({ out, onFilled }: { out: boolean; onFilled: () => void }) {
   const num = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    const T = Number(new URLSearchParams(location.search).get("loaderMs")) || 1300, t0 = performance.now();
+    const T = Number(new URLSearchParams(location.search).get("loaderMs")) || 2800, t0 = performance.now();
     let raf = 0;
     const f = (now: number) => {
       const k = Math.min(1, (now - t0) / T);
