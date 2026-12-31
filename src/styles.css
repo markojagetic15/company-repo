@@ -296,12 +296,3 @@ html[data-loading] .lead, html[data-loading] .actions, html[data-loading] .meta 
 
 html[data-loading] .nav { opacity: 0; }
 .nav { transition: opacity 700ms ease 500ms; }
-
-/* The Orbilys wordmark flies in with the aurora: small and far away, then grows past the camera. */
-.intro { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; pointer-events: none; overflow: hidden; }
-.introMark { opacity: 0; transform: scale(0.3); will-change: transform, opacity; }
-.introWord { position: relative; display: inline-block; font-size: clamp(60px, 14vw, 200px); font-weight: 900; letter-spacing: -0.02em; line-height: 1; color: transparent; }
-.introWord::before, .introWord::after { content: attr(data-c); position: absolute; inset: 0; }
-.introWord::before { z-index: 1; color: #eef2ff; filter: url(#ol); }
-.introWord::after { z-index: 0; color: transparent; -webkit-background-clip: text; background-clip: text; background-image: linear-gradient(180deg, rgba(238, 242, 255, 0.5) 0%, rgba(238, 242, 255, 0.1) 100%); }
-@media (max-width: 700px) { .introWord::before { filter: url(#ols); } }

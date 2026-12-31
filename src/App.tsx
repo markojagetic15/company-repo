@@ -28,30 +28,20 @@ export default function App() {
   const t = copy[lang];
 
   /* Intro (about 4 seconds, skipped with reduced motion). The real aurora grows from nothing and flows
-     toward you; the Orbilys wordmark does the same: it starts small and far away, grows into view,
-     then flies on past the camera, and the hero title appears behind it. index.html sets data-loading,
+     toward you, and the hero title fades up once it has mostly formed. index.html sets data-loading,
      which also locks scrolling until this finishes. */
-  const [introOn, setIntroOn] = useState(() => !!document.documentElement.dataset.loading);
   useEffect(() => {
     if (!document.documentElement.dataset.loading) return;
     const T = Number(new URLSearchParams(location.search).get("loaderMs")) || 3800, t0 = performance.now();
     const h1 = document.getElementById("hero-title");
-    const mark = document.querySelector<HTMLElement>(".introMark");
-    const c01 = (n: number) => Math.min(1, Math.max(0, n));
     let raf = 0;
     const f = (now: number) => {
       const k = Math.min(1, (now - t0) / T);
       const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       intro.p = e;
       h1?.style.setProperty("--intro", e.toFixed(3));
-      if (mark) {
-        const a = c01(e / 0.78), b = c01((e - 0.78) / 0.22);
-        const grow = 0.3 + 0.7 * (1 - Math.pow(1 - a, 3));
-        mark.style.transform = `scale(${(grow + b * b * 1.7).toFixed(3)})`;
-        mark.style.opacity = String(c01(a * 1.6) * (1 - b));
-      }
       if (k < 1) raf = requestAnimationFrame(f);
-      else { delete document.documentElement.dataset.loading; setIntroOn(false); }
+      else delete document.documentElement.dataset.loading;
     };
     raf = requestAnimationFrame(f);
     return () => cancelAnimationFrame(raf);
@@ -68,11 +58,6 @@ export default function App() {
 
   return (
     <>
-      {introOn && (
-        <div className="intro" aria-hidden="true">
-          <div className="introMark"><span className="introWord" data-c={brand.name}>{brand.name}</span></div>
-        </div>
-      )}
       <LightField />
       <Cursor label={t.work.visit} />
       <a className="skip" href="#main">{t.nav.skip}</a>
