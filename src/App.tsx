@@ -308,10 +308,8 @@ function Nav({ t, lang, setLang }: { t: Copy; lang: Lang; setLang: (l: Lang) => 
   );
 }
 
-/* The hero title is lit by the aurora: a band of its colours sweeps through the letters (it follows
-   the pointer while you move over the hero and drifts on its own otherwise), and letters near the
-   pointer lift a little. Each letter paints its own slice of one shared gradient. Letters rise in
-   on load. Plain white text without script or with reduced motion. */
+/* The hero title is an outline over the aurora. Letters near the pointer lift a little (mouse only),
+   and they rise in on load. Plain outline text with reduced motion or on touch screens. */
 function HeroTitle({ text }: { text: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   let n = 0;
@@ -319,65 +317,44 @@ function HeroTitle({ text }: { text: string }) {
   useEffect(() => {
     const h1 = ref.current;
     if (!h1 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const chars = Array.from(h1.querySelectorAll<HTMLElement>(".ch"));
     const pos: { cx: number; cy: number }[] = [];
-    const ly: number[] = chars.map(() => 0);
-    let W = 1, band = -0.4, px = -9999, py = -9999, lastMove = -99999, prev = 0, raf = 0, visible = true;
+    const lift: number[] = chars.map(() => 0);
+    let px = -9999, py = -9999, lastMove = -99999, raf = 0, visible = true;
 
     const measure = () => {
-      W = Math.max(1, h1.offsetWidth);
-      h1.style.setProperty("--G", `${W * 2.4}px`);
-      chars.forEach((c, i) => {
-        c.style.setProperty("--x", `${c.offsetLeft - c.offsetTop * 0.5}px`);
-        pos[i] = { cx: c.offsetLeft + c.offsetWidth / 2, cy: c.offsetTop + c.offsetHeight / 2 };
-      });
-      if (band < 0) band = -0.4 * W;
+      chars.forEach((c, i) => { pos[i] = { cx: c.offsetLeft + c.offsetWidth / 2, cy: c.offsetTop + c.offsetHeight / 2 }; });
     };
     measure();
     document.fonts?.ready.then(measure);
     const ro = new ResizeObserver(measure);
     ro.observe(h1);
-    h1.classList.add("fx");
-    if (!fine) {
-      h1.style.setProperty("--bx", `${(0.45 * W - W * 1.2).toFixed(1)}px`);
-      return () => { ro.disconnect(); h1.classList.remove("fx"); };
-    }
 
     const frame = (now: number) => {
       raf = 0;
-      const dt = Math.min(0.05, (now - prev) / 1000 || 0);
-      prev = now;
       const r = h1.getBoundingClientRect();
-      const active = fine && now - lastMove < 2500;
-      if (active) band += (px - r.left - band) * 0.08;
-      else { band += dt * 0.09 * W; if (band > 1.4 * W) band = -0.4 * W; }
-      h1.style.setProperty("--bx", `${(band - W * 1.2).toFixed(1)}px`);
+      const active = now - lastMove < 1200;
       chars.forEach((c, i) => {
-        let lift = 0;
+        let v = 0;
         if (active) {
           const d = Math.hypot(px - r.left - pos[i].cx, py - r.top - pos[i].cy);
           const k = Math.max(0, 1 - d / 240);
-          lift = -k * k * 12;
+          v = Math.round(-k * k * 12 * 2) / 2;
         }
-        const v = Math.round(lift * 2) / 2;
-        if (v !== ly[i]) { ly[i] = v; c.style.setProperty("--lift", `${v}px`); }
+        if (v !== lift[i]) { lift[i] = v; c.style.setProperty("--lift", `${v}px`); }
       });
-      if (visible) raf = requestAnimationFrame(frame);
+      if (visible && active) raf = requestAnimationFrame(frame);
     };
-    const onMove = (e: PointerEvent) => { px = e.clientX; py = e.clientY; lastMove = performance.now(); };
-    const io = new IntersectionObserver(([en]) => {
-      visible = en.isIntersecting;
-      if (visible && !raf) { prev = performance.now(); raf = requestAnimationFrame(frame); }
-    });
+    const wake = () => { if (visible && !raf) raf = requestAnimationFrame(frame); };
+    const onMove = (e: PointerEvent) => { px = e.clientX; py = e.clientY; lastMove = performance.now(); wake(); };
+    const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting; });
     io.observe(h1);
-    if (fine) window.addEventListener("pointermove", onMove);
-    raf = requestAnimationFrame(frame);
+    window.addEventListener("pointermove", onMove);
     return () => {
       io.disconnect(); ro.disconnect();
       window.removeEventListener("pointermove", onMove);
       cancelAnimationFrame(raf);
-      h1.classList.remove("fx");
     };
   }, [text]);
 
