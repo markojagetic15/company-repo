@@ -112,10 +112,13 @@ main, .footer { position: relative; z-index: 1; }
 .word { display: inline-block; white-space: nowrap; }
 .ch { display: inline-block; padding: 0.1em 0.03em 0.14em; margin: -0.1em -0.03em -0.14em; translate: 0 var(--lift, 0px); transition: translate 220ms ease-out; animation: chIn 900ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 30ms + 150ms); }
 @keyframes chIn { from { opacity: 0; transform: translateY(0.35em); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
-/* Outline-only title. The real letter stays invisible (it holds the layout). ::before is the silhouette
+/* Outline title with a soft white fill. The real letter stays invisible (it holds the layout). ::before is the silhouette
    in white, run through an SVG filter that keeps only its edge, so there are no stray inner lines. */
 .hero h1 .ch { position: relative; color: transparent; }
-.hero h1 .ch::before { content: attr(data-c); position: absolute; inset: 0; padding: inherit; pointer-events: none; color: #eef2ff; filter: url(#ol); }
+.hero h1 .ch::before, .hero h1 .ch::after { content: attr(data-c); position: absolute; inset: 0; padding: inherit; pointer-events: none; }
+.hero h1 .ch::before { z-index: 1; color: #eef2ff; filter: url(#ol); }
+/* A soft white fill under the outline: brighter at the top of each letter, fading toward the base. */
+.hero h1 .ch::after { z-index: 0; color: transparent; -webkit-background-clip: text; background-clip: text; background-image: linear-gradient(180deg, rgba(238, 242, 255, 0.5) 0%, rgba(238, 242, 255, 0.1) 100%); }
 .olDefs { position: absolute; }
 @media (max-width: 700px) { .hero h1 .ch::before { filter: url(#ols); } }
 .lead { margin-top: 24px; font-size: clamp(19px, 1.7vw, 22px); line-height: 1.5; color: var(--muted); max-width: 44ch; }
