@@ -370,11 +370,11 @@ void main(){
   float shimmer = 0.55 + 0.45 * sin(a0.x * 977.0 + t * 1.4 + k * 2.0);
   float band = 0.75 + 0.25 * sin(zc * 0.6 - t * 1.2);
   float edge = 1.0 - smoothstep(0.0, 0.05, v);
-  vCol = mix(base3, vec3(0.9, 1.0, 1.0), lit * 0.8);
-  vA = (0.25 + 0.75 * (1.0 - v) + edge * 0.9) * shimmer * band * fade * 1.0 + lit * 0.9 * fade;
+  vCol = mix(base3, vec3(0.9, 1.0, 1.0), lit * 0.25);
+  vA = (0.25 + 0.75 * (1.0 - v) + edge * 0.9) * shimmer * band * fade * 1.0 + lit * 0.25 * fade;
   float haze = step(0.9, aR);
   vA *= mix(1.0, 0.22, haze);
-  gl_PointSize = max(1.8, uPx * 7.0 / zc * (0.6 + aR * 0.8) * (1.0 + lit * 1.5)) * mix(1.0, 9.0, haze);
+  gl_PointSize = max(1.8, uPx * 7.0 / zc * (0.6 + aR * 0.8) * (1.0 + lit * 0.5)) * mix(1.0, 9.0, haze);
 }`;
 const ORB_FRAG = `
 precision mediump float;

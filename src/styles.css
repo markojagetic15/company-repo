@@ -50,7 +50,7 @@ p { text-wrap: pretty; }
 
 .backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 /* A soft light that follows the cursor over everything. */
-.light { position: fixed; inset: 0; z-index: 3; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(480px circle at var(--lx, -1000px) var(--ly, -1000px), rgba(160, 235, 255, 0.11), rgba(94, 242, 180, 0.04) 45%, transparent 70%); }
+.light { position: fixed; inset: 0; z-index: 3; pointer-events: none; mix-blend-mode: screen; background: none; }
 main, .footer { position: relative; z-index: 1; }
 
 .wrap { width: min(var(--wrap), 100% - var(--gutter) * 2); margin-inline: auto; }
@@ -253,17 +253,16 @@ select.input { cursor: pointer; }
 /* ---- Custom cursor: a small light (mouse only) ---- */
 .cursorDot, .cursorRing { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; display: none; }
 .hasCursor .cursorDot, .hasCursor .cursorRing { display: block; }
-.cursorDot { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #eafffb; box-shadow: 0 0 12px 3px rgba(130, 235, 255, 0.9), 0 0 34px 10px rgba(94, 242, 180, 0.35); transition: opacity 160ms ease; }
+.cursorDot { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #eafffb; transition: opacity 160ms ease; }
 .cursorRing { width: 0; height: 0; transition: opacity 160ms ease; }
 .ringShape {
   position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%;
-  border: 1.5px solid rgba(160, 240, 255, 0.5);
-  background: radial-gradient(circle, rgba(160, 240, 255, 0.16), rgba(160, 240, 255, 0) 70%);
+  border: 1.5px solid rgba(220, 245, 255, 0.55);
   display: grid; place-items: center; text-align: center;
   transition: transform 260ms var(--ease-out), background-color 200ms ease, border-color 200ms ease;
 }
 .ringLabel { font-size: 13px; font-weight: 800; color: var(--ink); opacity: 0; transition: opacity 160ms ease; }
-html[data-cursor="link"] .ringShape { transform: scale(1.4); border-color: rgba(94, 242, 180, 0.8); background: radial-gradient(circle, rgba(94, 242, 180, 0.28), rgba(94, 242, 180, 0) 70%); }
+html[data-cursor="link"] .ringShape { transform: scale(1.4); border-color: rgba(94, 242, 180, 0.9); }
 html[data-cursor="view"] .ringShape { transform: scale(2); background: var(--green); border-color: var(--green); }
 html[data-cursor="view"] .ringLabel { opacity: 1; transform: scale(0.5); }
 html[data-cursor="view"] .cursorDot { opacity: 0; }
