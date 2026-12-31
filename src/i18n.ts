@@ -41,7 +41,7 @@ const en = {
   },
   work: {
     title: "Work",
-    lead: "Three live projects I built and run.",
+    lead: "Live projects I built, from my own products to client sites.",
     own: "Own product",
     client: "Client work",
     visit: "Visit",
@@ -71,6 +71,17 @@ const en = {
         ],
       },
       {
+        id: "dwell",
+        name: "Dwell Optimal",
+        kind: "Real estate platform for remote workers",
+        own: false,
+        summary: "Homes and workspaces for remote workers, with listings on interactive maps.",
+        facts: [
+          "Next.js and TypeScript front end with Mapbox maps over a PostgreSQL back end.",
+          "A component library built on Material UI.",
+        ],
+      },
+      {
         id: "kdrive",
         name: "K-Drive",
         kind: "Website and admin for a car workshop",
@@ -81,6 +92,14 @@ const en = {
           "Price lists publish themselves as CSV and XML when prices change.",
           "React, Node.js and PostgreSQL, hosted and backed up by me.",
         ],
+      },
+      {
+        id: "oa",
+        name: "Omni Academy",
+        kind: "Community site for students",
+        own: false,
+        summary: "A site for students who learn, travel and share experiences together.",
+        facts: ["Built on WordPress with PHP, jQuery and SCSS."],
       },
     ],
   },
@@ -162,7 +181,7 @@ const hr: typeof en = {
   },
   work: {
     title: "Radovi",
-    lead: "Tri projekta u produkciji koje sam izradio i vodim.",
+    lead: "Projekti u produkciji koje sam izradio, od vlastitih proizvoda do stranica za klijente.",
     own: "Vlastiti proizvod",
     client: "Rad za klijenta",
     visit: "Otvori",
@@ -192,6 +211,17 @@ const hr: typeof en = {
         ],
       },
       {
+        id: "dwell",
+        name: "Dwell Optimal",
+        kind: "Platforma za nekretnine za radnike na daljinu",
+        own: false,
+        summary: "Domovi i radni prostori za ljude koji rade na daljinu, s oglasima na interaktivnim kartama.",
+        facts: [
+          "Next.js i TypeScript sučelje s Mapbox kartama nad PostgreSQL pozadinom.",
+          "Biblioteka komponenti izgrađena na Material UI-ju.",
+        ],
+      },
+      {
         id: "kdrive",
         name: "K-Drive",
         kind: "Web stranica i administracija za autoservis",
@@ -202,6 +232,14 @@ const hr: typeof en = {
           "Cjenici se sami objavljuju kao CSV i XML kad se promijene cijene.",
           "React, Node.js i PostgreSQL, hosting i sigurnosne kopije vodim ja.",
         ],
+      },
+      {
+        id: "oa",
+        name: "Omni Academy",
+        kind: "Zajednica za studente",
+        own: false,
+        summary: "Web stranica za studente koji uče, putuju i dijele iskustva.",
+        facts: ["Izrađeno na WordPressu uz PHP, jQuery i SCSS."],
       },
     ],
   },

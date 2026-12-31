@@ -7,7 +7,9 @@ const BASE = import.meta.env.BASE_URL;
 const IMAGES: Record<string, { src: string; link: string }> = {
   proarda: { src: `${BASE}work/proarda-2026-11.webp`, link: "https://proarda.com/" },
   udomi: { src: `${BASE}work/udomi-me-com.webp`, link: "https://udomi-me.com/" },
+  dwell: { src: `${BASE}work/dwell-optimal.webp`, link: "https://www.dwelloptimal.com/" },
   kdrive: { src: `${BASE}work/k-drive-2026-12-04.webp`, link: "https://k-drive.hr" },
+  oa: { src: `${BASE}work/oa.webp`, link: "https://oa.hr/" },
 };
 
 const mailto = (subject: string) => `mailto:${brand.email}?subject=${encodeURIComponent(subject)}`;
