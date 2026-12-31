@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import brand from "../brand.json";
 import { copy, type Lang, type Copy } from "./i18n";
 
@@ -31,6 +31,9 @@ export default function App() {
     try { localStorage.setItem("lang", lang); } catch { /* ignore */ }
   }, [lang]);
 
+  useReveal();
+  useTilt();
+
   return (
     <>
       <a className="skip" href="#main">{t.nav.skip}</a>
@@ -51,6 +54,41 @@ export default function App() {
       </footer>
     </>
   );
+}
+
+/** Marks the process steps "in" once they scroll into view, which draws their top lines. */
+function useReveal() {
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>(".steps");
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { el.classList.add("in"); io.disconnect(); }
+    }, { rootMargin: "0px 0px -15% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+}
+
+/** Project screenshots lean toward the pointer while you hover them. Mouse only. */
+function useTilt() {
+  useEffect(() => {
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const shots = Array.from(document.querySelectorAll<HTMLElement>(".projectShot"));
+    const cleanups = shots.map((el) => {
+      const move = (e: PointerEvent) => {
+        const r = el.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5;
+        const y = (e.clientY - r.top) / r.height - 0.5;
+        el.style.transform = `perspective(1100px) rotateY(${x * 7}deg) rotateX(${-y * 7}deg) translateZ(0)`;
+      };
+      const leave = () => { el.style.transform = ""; };
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerleave", leave);
+      return () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); };
+    });
+    return () => cleanups.forEach((c) => c());
+  }, []);
 }
 
 function Nav({ t, lang, setLang }: { t: Copy; lang: Lang; setLang: (l: Lang) => void }) {
@@ -108,13 +146,83 @@ function Hero({ t }: { t: Copy }) {
           </div>
           <p className="meta">{t.hero.meta}</p>
         </div>
-        <div className="heroArt" aria-hidden="true">
-          <span className="slab" />
-          <img className="shot shotBack" src={IMAGES.udomi.src} alt="" width={1600} height={800} />
-          <img className="shot shotFront" src={IMAGES.proarda.src} alt="" width={1600} height={800} />
-        </div>
+        <Stack />
       </div>
     </section>
+  );
+}
+
+/* A software stack as three floating layers in real 3D (CSS 3D transforms, inline SVG on each
+   layer). They spread apart once on load, packets of data rise through them, and the whole
+   scene leans toward the pointer. Decorative only, so hidden from assistive tech. */
+function Stack() {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const onMove = (e: PointerEvent) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        el.style.setProperty("--px", String((e.clientX / window.innerWidth - 0.5) * 2));
+        el.style.setProperty("--py", String((e.clientY / window.innerHeight - 0.5) * 2));
+      });
+    };
+    window.addEventListener("pointermove", onMove);
+    return () => { window.removeEventListener("pointermove", onMove); cancelAnimationFrame(raf); };
+  }, []);
+
+  const packets = [
+    { x: 92, y: 74, d: 0 }, { x: 214, y: 188, d: 1.1 }, { x: 150, y: 120, d: 2.2 }, { x: 60, y: 210, d: 3.1 },
+  ];
+
+  return (
+    <div className="heroArt" aria-hidden="true" ref={ref}>
+      <div className="scene">
+        <div className="spin">
+          {/* Data layer, bottom */}
+          <div className="plate plateData" style={{ "--z": "-96px", "--d": "0ms" } as React.CSSProperties}>
+            <svg viewBox="0 0 300 300" fill="none" stroke="currentColor" strokeWidth="2">
+              <text x="22" y="40" className="plateLabel">DB</text>
+              {[0, 1, 2, 3, 4].map((r) => (
+                <g key={r} transform={`translate(0 ${r * 42})`}>
+                  <rect x="22" y="64" width="256" height="30" rx="6" opacity={0.9 - r * 0.12} />
+                  <line x1="92" y1="64" x2="92" y2="94" opacity={0.5} />
+                  <line x1="176" y1="64" x2="176" y2="94" opacity={0.5} />
+                </g>
+              ))}
+            </svg>
+          </div>
+          {/* Logic layer, middle */}
+          <div className="plate plateLogic" style={{ "--z": "0px", "--d": "80ms" } as React.CSSProperties}>
+            <svg viewBox="0 0 300 300" fill="none" stroke="currentColor" strokeWidth="2">
+              <text x="22" y="40" className="plateLabel">API</text>
+              <path d="M70 110 L150 80 L230 120 M70 110 L100 210 L190 220 L230 120 M150 80 L190 220 M100 210 L60 250" opacity="0.7" />
+              {[[70, 110], [150, 80], [230, 120], [100, 210], [190, 220], [60, 250]].map(([x, y]) => (
+                <circle key={`${x}-${y}`} cx={x} cy={y} r="11" className="node" />
+              ))}
+            </svg>
+          </div>
+          {/* Interface layer, top */}
+          <div className="plate plateUi" style={{ "--z": "96px", "--d": "160ms" } as React.CSSProperties}>
+            <svg viewBox="0 0 300 300" fill="none" stroke="currentColor" strokeWidth="2">
+              <text x="22" y="40" className="plateLabel">UI</text>
+              <rect x="22" y="62" width="256" height="30" rx="8" />
+              <rect x="22" y="108" width="120" height="86" rx="10" />
+              <rect x="158" y="108" width="120" height="86" rx="10" />
+              <rect x="22" y="212" width="96" height="36" rx="18" className="uiBtn" />
+              <line x1="140" y1="230" x2="250" y2="230" opacity="0.6" />
+              <line x1="140" y1="244" x2="214" y2="244" opacity="0.6" />
+            </svg>
+          </div>
+          {packets.map((p, i) => (
+            <span key={i} className="packet" style={{ left: `${p.x}px`, top: `${p.y}px`, animationDelay: `${p.d + 1.4}s` }} />
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
