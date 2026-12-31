@@ -129,9 +129,12 @@ p { text-wrap: pretty; }
 .hero { overflow-x: clip; padding-bottom: 0; }
 .heroGrid { min-height: 190vh; align-items: start; }
 .heroGrid > * { position: sticky; top: calc(var(--nav-h) + 28px); align-self: start; }
+/* Text sits lower in the pinned frame, so the headline is not jammed under the nav. */
+.heroGrid > :first-child { padding-top: clamp(0px, 15vh, 150px); }
 @media (max-width: 900px) {
   .heroGrid { grid-template-columns: 1fr; min-height: 0; }
   .heroGrid > * { position: static; }
+  .heroGrid > :first-child { padding-top: 0; }
   .heroArt { max-width: 480px; margin-bottom: 40px; }
 }
 @media (max-height: 700px) { .hero h1 { font-size: clamp(40px, 5.2vw, 72px); } }
