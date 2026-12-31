@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import brand from "../brand.json";
 import { copy, type Lang, type Copy } from "./i18n";
 
@@ -311,45 +312,103 @@ function Hero({ t }: { t: Copy }) {
   );
 }
 
-/* The hero's three floating layers are the three projects. They sit close together on load and
-   fan apart as you scroll through the hero, while the scene turns to face you. Real 3D (CSS 3D
-   transforms); decorative, so hidden from assistive tech. */
+/* The three floating layers are the projects, and they follow you down the page.
+   In the hero they sit in the pinned frame and fan apart as you scroll. Past the hero the same
+   object lifts out of the frame and docks in a corner (desktop only), where it reacts to the
+   section you are in: it turns toward you in Work and pulls out the layer of the project being
+   read, and it collapses into one stack at Contact. Real 3D (CSS 3D transforms). Mouse-only
+   affordance, so it is hidden from assistive tech; the page works without it. */
 const LAYERS = [
   { id: "proarda", z: "120px" },
   { id: "udomi", z: "0px" },
   { id: "kdrive", z: "-120px" },
 ] as const;
 
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
 function Stack({ t }: { t: Copy }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const holder = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // On wide screens the scene is rendered at page level (a portal) so it can float above every
+  // section; the hero's frame only holds its place. On phones it stays inline in the hero.
+  const [desk, setDesk] = useState(() => !reduce && window.innerWidth >= 900);
+  useEffect(() => {
+    const on = () => setDesk(!reduce && window.innerWidth >= 900);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, [reduce]);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const box = holder.current, el = stage.current;
+    if (!box || !el) return;
     if (reduce) { el.style.setProperty("--sp", "0.7"); return; }
 
-    const hero = el.closest<HTMLElement>(".hero");
+    const hero = box.closest<HTMLElement>(".hero");
     let raf = 0;
-    const progress = () => {
+    const SECTIONS = ["services", "work", "process", "about", "contact"];
+
+    const update = () => {
       raf = 0;
       if (!hero) return;
-      const r = hero.getBoundingClientRect();
-      const run = Math.max(r.height - window.innerHeight, window.innerHeight * 0.8);
-      el.style.setProperty("--sp", String(Math.min(1, Math.max(0, -r.top / run)).toFixed(4)));
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const hr = hero.getBoundingClientRect();
+      const run = Math.max(hr.height - vh, vh * 0.8);
+      const scrolled = -hr.top;
+      el.style.setProperty("--sp", clamp01(scrolled / (run * 0.6)).toFixed(4));
+
+      if (!desk) { el.dataset.view = "hero"; return; }
+      const e = clamp01((scrolled - run * 0.55) / (run * 0.45));
+
+      const r = box.getBoundingClientRect();
+      const aw = r.width;
+      const D = Math.min(250, Math.max(180, vw * 0.16));
+
+      // Which section is under the middle of the screen?
+      let view = "hero";
+      if (e >= 1) {
+        view = "services";
+        for (const id of SECTIONS) {
+          const sec = document.getElementById(id);
+          if (!sec) continue;
+          const sr = sec.getBoundingClientRect();
+          if (sr.top <= vh * 0.5 && sr.bottom > vh * 0.5) view = id;
+        }
+      }
+      let active = "-1";
+      if (view === "work") {
+        for (const it of Array.from(document.querySelectorAll<HTMLElement>(".project"))) {
+          const ir = it.getBoundingClientRect();
+          if (ir.top <= vh * 0.5 && ir.bottom > vh * 0.5) active = String(LAYERS.findIndex((l) => `project-${l.id}` === it.id));
+        }
+      }
+      el.dataset.view = view;
+      el.dataset.active = active;
+
+      const ee = e * e * (3 - 2 * e);
+      const dockX = view === "contact" ? 28 : vw - D - 28;
+      const dockY = vh - D - 28;
+      const x = lerp(r.left, dockX, ee), y = lerp(r.top, dockY, ee), sc = lerp(1, D / aw, ee);
+      el.style.visibility = "visible";
+      el.style.width = `${aw}px`;
+      el.style.height = `${aw}px`;
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+      // Once docked, a change of corner (Contact) glides instead of snapping.
+      el.classList.toggle("docked", e >= 1);
     };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(progress); };
-    progress();
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
 
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     let praf = 0;
-    const onMove = (e: PointerEvent) => {
+    const onMove = (ev: PointerEvent) => {
       cancelAnimationFrame(praf);
       praf = requestAnimationFrame(() => {
-        el.style.setProperty("--px", String((e.clientX / window.innerWidth - 0.5) * 2));
-        el.style.setProperty("--py", String((e.clientY / window.innerHeight - 0.5) * 2));
+        el.style.setProperty("--px", String((ev.clientX / window.innerWidth - 0.5) * 2));
+        el.style.setProperty("--py", String((ev.clientY / window.innerHeight - 0.5) * 2));
       });
     };
     if (fine) window.addEventListener("pointermove", onMove);
@@ -359,23 +418,30 @@ function Stack({ t }: { t: Copy }) {
       window.removeEventListener("pointermove", onMove);
       cancelAnimationFrame(raf); cancelAnimationFrame(praf);
     };
-  }, []);
+  }, [desk, reduce]);
 
-  return (
-    <div className="heroArt" aria-hidden="true" ref={ref}>
-      <div className="scene">
-        <div className="spin">
-          {LAYERS.map((l, i) => {
-            const project = t.work.projects.find((p) => p.id === l.id)!;
-            return (
-              <div key={l.id} className="plate" style={{ "--z": l.z, "--d": `${i * 90}ms` } as React.CSSProperties}>
-                <img src={IMAGES[l.id].src} alt="" width={1600} height={1000} decoding="async" />
-                <span className="plateName">{project.name}</span>
-              </div>
-            );
-          })}
+  const stageEl = (
+      <div className={desk ? "stage fixed" : "stage"} ref={stage} data-view="hero" aria-hidden="true" style={desk ? { visibility: "hidden" } : undefined}>
+        <div className="scene">
+          <div className="spin">
+            {LAYERS.map((l, i) => {
+              const project = t.work.projects.find((p) => p.id === l.id)!;
+              return (
+                <a key={l.id} href={`#project-${l.id}`} tabIndex={-1} className="plate" style={{ "--z": l.z, "--d": `${i * 90}ms` } as React.CSSProperties}>
+                  <span className="plateImg"><img src={IMAGES[l.id].src} alt="" width={1600} height={1000} decoding="async" /></span>
+                  <span className="glare" />
+                  <span className="plateName">{project.name}</span>
+                </a>
+              );
+            })}
+          </div>
         </div>
       </div>
+  );
+
+  return (
+    <div className="heroArt" ref={holder}>
+      {desk ? createPortal(stageEl, document.body) : stageEl}
     </div>
   );
 }
@@ -422,7 +488,7 @@ function Work({ t }: { t: Copy }) {
           {t.work.projects.map((p) => {
             const img = IMAGES[p.id];
             return (
-              <li key={p.id} className="project" data-reveal>
+              <li key={p.id} id={`project-${p.id}`} className="project" data-reveal>
                 <div className="projectText">
                   <p className="tag">{p.own ? t.work.own : t.work.client}</p>
                   <h3>{p.name}</h3>

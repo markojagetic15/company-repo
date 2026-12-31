@@ -101,29 +101,63 @@ p { text-wrap: pretty; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .meta { margin-top: 22px; font-size: 15px; color: var(--ink-3); }
 
-/* The layers are the projects. --sp (0 to 1) is scroll progress through the hero: at 0 the layers
-   sit close and tipped back, at 1 they are fanned apart and the scene has turned toward you. */
-.heroArt { --px: 0; --py: 0; --sp: 0; position: relative; aspect-ratio: 1 / 1; max-width: 600px; margin-inline: auto; width: 100%; perspective: 1700px; }
+/* The layers are the projects. --sp (0 to 1) is scroll progress through the hero; --spread is how far
+   the layers are fanned (usually --sp, but 0 at Contact so they collapse into one stack).
+   --pitch and --yaw turn the whole scene; each section sets them. */
+.heroArt { position: relative; aspect-ratio: 1 / 1; max-width: 600px; margin-inline: auto; width: 100%; }
+.stage {
+  --px: 0; --py: 0; --sp: 0;
+  --spread: var(--sp);
+  --pitch: calc(62deg - var(--sp) * 26deg);
+  --yaw: calc(-38deg + var(--sp) * 24deg);
+  position: absolute; inset: 0; perspective: 1700px; pointer-events: none;
+}
+.stage.fixed { position: fixed; inset: auto; left: 0; top: 0; transform-origin: 0 0; z-index: 45; }
+.stage.docked { transition: transform 750ms var(--ease-out); }
+.stage[data-view="services"] { --pitch: 44deg; --yaw: 20deg; }
+.stage[data-view="work"] { --pitch: 40deg; --yaw: -16deg; }
+.stage[data-view="process"], .stage[data-view="about"] { --pitch: 46deg; --yaw: -4deg; }
+.stage[data-view="contact"] { --spread: 0; --pitch: 58deg; --yaw: -34deg; }
+
 .scene {
   position: absolute; inset: 0; display: grid; place-items: center;
   transform-style: preserve-3d;
-  transform: rotateX(calc(62deg - var(--sp) * 26deg - var(--py) * 6deg)) rotateZ(calc(-38deg + var(--sp) * 24deg + var(--px) * 8deg));
-  transition: transform 380ms var(--ease-out);
+  transform: rotateX(calc(var(--pitch) - var(--py) * 6deg)) rotateZ(calc(var(--yaw) + var(--px) * 8deg));
+  transition: transform 520ms var(--ease-out);
 }
 .spin { position: relative; width: 74%; aspect-ratio: 16 / 10; transform-style: preserve-3d; }
+/* Ground shadow, kept below the lowest layer. */
+.spin::before { content: ""; position: absolute; inset: 6%; border-radius: 16px; background: rgba(11, 18, 38, 0.4); filter: blur(26px); transform: translateZ(calc(-120px * (0.28 + var(--spread) * 1.5) - 60px)); transition: transform 520ms var(--ease-out); }
+
 .plate {
-  position: absolute; inset: 0; border-radius: 14px; overflow: visible;
+  --ox: 0px;
+  position: absolute; inset: 0; display: block; border-radius: 14px; pointer-events: auto; text-decoration: none; cursor: pointer;
   background: var(--white); border: 2px solid var(--ink);
   transform-style: preserve-3d;
-  transform: translateZ(calc(var(--z) * (0.28 + var(--sp) * 1.5)));
+  transform: translate3d(var(--ox), 0, calc(var(--z) * (0.28 + var(--spread) * 1.5)));
+  transition: transform 520ms var(--ease-out), opacity 400ms ease;
   animation: spread 1200ms var(--ease-out) var(--d) backwards;
 }
-@keyframes spread { from { transform: translateZ(0); opacity: 0; } }
-.plate img { width: 100%; height: 100%; object-fit: cover; object-position: top left; border-radius: 12px; }
-.plateName { position: absolute; left: 12px; bottom: 12px; padding: 4px 12px; border-radius: 999px; background: var(--ink); color: var(--white); font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+@keyframes spread { from { transform: translate3d(0, 0, 0); opacity: 0; } }
+/* Edge thickness: two dark slabs just under the face. */
+.plate::before, .plate::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; background: var(--ink); }
+.plate::before { transform: translateZ(-3px); }
+.plate::after { transform: translateZ(-7px); background: #1b2547; }
+.plateImg { position: absolute; inset: 0; overflow: hidden; border-radius: 12px; background: var(--white); }
+.plateImg img { width: 100%; height: 100%; object-fit: cover; object-position: top left; transform: translate3d(calc(var(--px) * -9px), calc(var(--py) * -6px), 0) scale(1.07); transition: transform 380ms var(--ease-out); }
+/* A sheen that slides across the face as you move. */
+.glare { position: absolute; inset: 0; border-radius: 12px; pointer-events: none; transform: translateZ(1px); background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.5) 48%, transparent 66%); background-size: 260% 100%; background-position: calc(50% + var(--px) * 55% - var(--py) * 18%) 0; opacity: 0.55; mix-blend-mode: soft-light; }
+.plateName { position: absolute; left: 12px; bottom: 12px; padding: 4px 12px; border-radius: 999px; background: var(--ink); color: var(--white); font-size: 15px; font-weight: 800; letter-spacing: -0.01em; transform: translateZ(26px); }
 .plate:first-child .plateName { background: var(--cobalt); }
-/* A soft shadow on the ground under the lowest layer. */
-.plate:last-child::after { content: ""; position: absolute; inset: 4%; border-radius: inherit; background: rgba(11, 18, 38, 0.4); filter: blur(26px); transform: translateZ(-90px); z-index: -1; }
+@media (hover: hover) and (pointer: fine) { .plate:hover { --ox: 54px; } }
+
+/* In Work the layer of the project being read slides out and the others recede. */
+.stage[data-view="work"][data-active="0"] .plate:nth-child(1),
+.stage[data-view="work"][data-active="1"] .plate:nth-child(2),
+.stage[data-view="work"][data-active="2"] .plate:nth-child(3) { --ox: 62px; }
+.stage[data-view="work"][data-active="0"] .plate:not(:nth-child(1)),
+.stage[data-view="work"][data-active="1"] .plate:not(:nth-child(2)),
+.stage[data-view="work"][data-active="2"] .plate:not(:nth-child(3)) { opacity: 0.5; }
 
 /* The hero is tall and its two columns are pinned, so scrolling plays the layers apart. */
 .hero { overflow-x: clip; padding-bottom: 0; }
