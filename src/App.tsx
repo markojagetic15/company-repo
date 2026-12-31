@@ -23,53 +23,29 @@ function initialLang(): Lang {
   return navigator.language.toLowerCase().startsWith("hr") ? "hr" : "en";
 }
 
-/* A short fake loader driven by the real aurora: the logo (a ring with a small amber moon) is the O of an
-   outlined wordmark, and the moon travels once around the ring while the 3D aurora behind it grows from nothing (curtains rise from the horizon and flow toward you), then the loader fades
-   out and the hero title rises in. Skipped with reduced motion
-   (index.html only sets data-loading when motion is allowed). */
-function Loader({ out, onFilled }: { out: boolean; onFilled: () => void }) {
-  const moon = useRef<SVGGElement>(null);
+export default function App() {
+  const [lang, setLang] = useState<Lang>(initialLang);
+  const t = copy[lang];
 
+  /* Intro (about 4 seconds, skipped with reduced motion). The real aurora grows from nothing and the hero
+     title arrives with it: letters start small and faint, as if far away, and grow into place one after
+     another. index.html sets data-loading, which also locks scrolling until this finishes. */
   useEffect(() => {
+    if (!document.documentElement.dataset.loading) return;
     const T = Number(new URLSearchParams(location.search).get("loaderMs")) || 3800, t0 = performance.now();
+    const h1 = document.getElementById("hero-title");
     let raf = 0;
     const f = (now: number) => {
       const k = Math.min(1, (now - t0) / T);
       const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       intro.p = e;
-      moon.current?.setAttribute("transform", `rotate(${(45 + 360 * e).toFixed(1)})`);
-      if (k < 1) raf = requestAnimationFrame(f); else onFilled();
+      h1?.style.setProperty("--intro", e.toFixed(3));
+      if (k < 1) raf = requestAnimationFrame(f);
+      else delete document.documentElement.dataset.loading;
     };
     raf = requestAnimationFrame(f);
     return () => cancelAnimationFrame(raf);
-  }, [onFilled]);
-
-  return (
-    <div className={out ? "loader out" : "loader"} role="status" aria-label="Loading">
-      <div className="loaderIn">
-        <p className="loaderMark" aria-hidden="true">
-          <svg className="lmLogo" viewBox="-26 -26 52 52" focusable="false">
-            <circle r="16" fill="none" stroke="#eef2ff" strokeWidth="0.55" />
-            <circle r="10" fill="none" stroke="#eef2ff" strokeWidth="0.55" />
-            <g ref={moon} transform="rotate(45)"><circle cy="-19.8" r="6" fill="#ffc86b" /></g>
-          </svg>
-          <span className="lmOut">{brand.name.slice(1)}</span>
-        </p>
-      </div>
-    </div>
-  );
-}
-
-export default function App() {
-  const [lang, setLang] = useState<Lang>(initialLang);
-  const [phase, setPhase] = useState<"run" | "out" | "done">(() => (document.documentElement.dataset.loading ? "run" : "done"));
-  const t = copy[lang];
-
-  const onFilled = useRef(() => {
-    delete document.documentElement.dataset.loading;
-    setPhase("out");
-    window.setTimeout(() => setPhase("done"), 900);
-  }).current;
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -82,7 +58,6 @@ export default function App() {
 
   return (
     <>
-      {phase !== "done" && <Loader out={phase === "out"} onFilled={onFilled} />}
       <LightField />
       <Cursor label={t.work.visit} />
       <a className="skip" href="#main">{t.nav.skip}</a>
@@ -454,7 +429,7 @@ function Hero({ t }: { t: Copy }) {
    a little with the pointer, and the cursor is a light: points near it scatter and burn amber.
    Raw WebGL, additive points. Pauses off screen; one still frame for reduced motion; a CSS glow
    if WebGL is unavailable. */
-/* Intro progress, 0 to 1. The loader drives it; the aurora grows with it. 1 when there is no loader. */
+/* Intro progress, 0 to 1. The intro drives it; the aurora grows with it. 1 when there is no intro. */
 const intro = { p: typeof document !== "undefined" && document.documentElement.dataset.loading ? 0 : 1 };
 
 const ORB_VERT = `

@@ -110,8 +110,7 @@ main, .footer { position: relative; z-index: 1; }
 .lead, .meta { text-shadow: 0 2px 28px rgba(5, 8, 22, 0.75); }
 .hero h1 { position: relative; filter: drop-shadow(0 2px 22px rgba(5, 8, 22, 0.7)); font-size: clamp(54px, 9.4vw, 148px); letter-spacing: -0.02em; line-height: 0.92; max-width: 11ch; }
 .word { display: inline-block; white-space: nowrap; }
-.ch { display: inline-block; padding: 0.1em 0.03em 0.14em; margin: -0.1em -0.03em -0.14em; translate: 0 var(--lift, 0px); transition: translate 220ms ease-out; animation: chIn 900ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 30ms + 150ms); }
-@keyframes chIn { from { opacity: 0; transform: translateY(0.35em); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
+.ch { --p: clamp(0, calc(var(--intro, 1) * 2.2 - var(--i, 0) * 0.03), 1); display: inline-block; padding: 0.1em 0.03em 0.14em; margin: -0.1em -0.03em -0.14em; translate: 0 var(--lift, 0px); transition: translate 220ms ease-out; opacity: var(--p); transform: translateY(calc((1 - var(--p)) * 0.22em)) scale(calc(0.55 + 0.45 * var(--p))); }
 /* Outline title with a soft white fill. The real letter stays invisible (it holds the layout). ::before is the silhouette
    in white, run through an SVG filter that keeps only its edge, so there are no stray inner lines. */
 .hero h1 .ch { position: relative; color: transparent; }
@@ -290,18 +289,10 @@ html[data-press][data-cursor="link"] .ringShape { transform: scale(1.2); }
   [data-reveal].reveal-pre, .steps.reveal-pre li { opacity: 1; transform: none; clip-path: none; }
 }
 
-/* ---- Intro loader ---- */
+/* ---- Intro: the aurora grows and the title arrives with it ---- */
 html[data-loading] { overflow: hidden; }
-html[data-loading] .hero h1 .ch { animation-play-state: paused; }
 html[data-loading] .lead, html[data-loading] .actions, html[data-loading] .meta { opacity: 0; }
 .lead, .actions, .meta { transition: opacity 900ms ease 600ms; }
-.loader { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; overflow: hidden; background: radial-gradient(50% 38% at 50% 50%, rgba(5, 8, 22, 0.78), rgba(5, 8, 22, 0.2) 80%); transition: opacity 800ms ease; }
-.loader.out { opacity: 0; pointer-events: none; }
+
 html[data-loading] .nav { opacity: 0; }
 .nav { transition: opacity 700ms ease 500ms; }
-.loaderIn { position: relative; text-align: center; }
-.loaderMark { position: relative; font-size: clamp(60px, 13vw, 190px); font-weight: 900; letter-spacing: -0.04em; line-height: 1; }
-.lmOut { color: #eef2ff; filter: url(#ol); }
-.lmLogo { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.24em; margin-inline: -0.23em -0.2em; overflow: visible; }
-@media (max-width: 700px) { .lmOut { filter: url(#ols); } }
-.loader.out .loaderIn { opacity: 0; transform: translateY(-12px) scale(1.04); transition: transform 700ms var(--ease-out), opacity 500ms ease; }
