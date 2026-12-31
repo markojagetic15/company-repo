@@ -1,4 +1,3 @@
-import brand from "../brand.json";
 
 export type Lang = "en" | "hr";
 
