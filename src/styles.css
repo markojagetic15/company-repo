@@ -1,6 +1,6 @@
-/* Orbilys. A night sky: deep indigo page, aurora green, teal and violet light, and one warm sun
-   (amber) for every action. Schibsted Grotesk throughout. The hero is an orbit system lit from
-   its core; the sky behind the whole page is a live aurora. */
+/* Orbilys. A night page: deep indigo with aurora green and violet, and one warm sun (amber) for every
+   action. Schibsted Grotesk throughout. Three project layers float in 3D and follow you down the page;
+   the cursor is a light that lights a field of dots and glows over everything it passes. */
 
 :root {
   color-scheme: dark;
@@ -34,7 +34,7 @@ body {
   font-size: 18px;
   line-height: 1.6;
   color: var(--text);
-  background: radial-gradient(120% 70% at 50% 0%, #10204a 0%, var(--night) 62%) fixed;
+  background: radial-gradient(70% 50% at 12% 0%, rgba(94, 242, 180, 0.14), transparent 62%), radial-gradient(60% 45% at 92% 4%, rgba(169, 140, 255, 0.16), transparent 62%), radial-gradient(120% 70% at 50% 0%, #0f1c44 0%, var(--night) 64%) fixed;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -48,7 +48,9 @@ p { text-wrap: pretty; }
 ::selection { background: var(--sun); color: var(--ink); }
 :focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
 
-.aurora { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+.backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+/* A soft light that follows the cursor over everything. */
+.light { position: fixed; inset: 0; z-index: 3; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(480px circle at var(--lx, -1000px) var(--ly, -1000px), rgba(255, 212, 140, 0.14), rgba(94, 242, 180, 0.05) 45%, transparent 70%); }
 main, .footer { position: relative; z-index: 1; }
 
 .wrap { width: min(var(--wrap), 100% - var(--gutter) * 2); margin-inline: auto; }
@@ -101,42 +103,82 @@ main, .footer { position: relative; z-index: 1; }
   .menuBtn { display: inline-flex; min-width: 84px; }
 }
 
-/* ---- Hero: the orbit system ---- */
-.hero { padding: calc(var(--nav-h) + clamp(24px, 4vw, 56px)) 0 clamp(48px, 7vw, 96px); overflow-x: clip; }
-.heroGrid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: clamp(24px, 4vw, 56px); align-items: center; min-height: calc(100svh - var(--nav-h) - 60px); }
+/* ---- Hero: the pinned frame with the project layers ---- */
+.hero { padding-top: calc(var(--nav-h) + clamp(32px, 3vw, 40px)); overflow-x: clip; }
+.heroGrid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 72px); align-items: start; min-height: 190vh; }
+.heroGrid > * { position: sticky; top: calc(var(--nav-h) + 28px); align-self: start; }
+.heroGrid > :first-child { padding-top: clamp(0px, 15vh, 150px); }
 .hero h1, .lead, .meta { text-shadow: 0 2px 28px rgba(5, 8, 22, 0.75); }
-.hero h1 { font-size: clamp(44px, 6vw, 88px); letter-spacing: -0.04em; line-height: 0.98; max-width: 12ch; }
-.lead { margin-top: 24px; font-size: clamp(19px, 1.7vw, 22px); line-height: 1.5; color: var(--muted); max-width: 42ch; }
+.hero h1 { font-size: clamp(44px, 6.4vw, 92px); letter-spacing: -0.04em; line-height: 0.98; max-width: 14ch; }
+.lead { margin-top: 24px; font-size: clamp(19px, 1.7vw, 22px); line-height: 1.5; color: var(--muted); max-width: 44ch; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .meta { margin-top: 22px; font-size: 15px; color: var(--muted-2); }
-
-.orbit { position: relative; width: 100%; max-width: 660px; aspect-ratio: 1 / 1; margin-inline: auto; isolation: isolate; }
-.orbit canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sun {
-  position: absolute; left: 50%; top: 50%; width: 20%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; z-index: 1000;
-  background: radial-gradient(circle at 50% 50%, #fffaf0 0 14%, #ffe2a6 26%, rgba(255, 190, 90, 0.5) 46%, rgba(255, 150, 60, 0.12) 64%, transparent 72%);
-  animation: glow 5s ease-in-out infinite alternate;
-}
-@keyframes glow { from { scale: 0.94; opacity: 0.88; } to { scale: 1.07; opacity: 1; } }
-.planet {
-  --lx: 35%; --ly: 35%; --dim: 1;
-  position: absolute; left: 0; top: 0; display: block; border-radius: 50%; text-decoration: none; will-change: transform;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 0 26px -4px rgba(255, 200, 120, 0.35);
-  transition: filter 300ms ease;
-  filter: brightness(var(--dim));
-}
-.planet img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 12% 18%; transform: scale(1.5); transform-origin: 12% 18%; }
-/* Light from the core: warm on the facing side, falling to shadow on the far side. */
-.shade { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background:
-  radial-gradient(circle at var(--lx) var(--ly), rgba(255, 236, 190, 0.5), rgba(255, 236, 190, 0) 46%),
-  radial-gradient(circle at var(--lx) var(--ly), transparent 34%, rgba(3, 5, 18, 0.82) 86%); }
-.planetLabel { position: absolute; left: 50%; top: calc(100% + 8px); translate: -50% 0; padding: 4px 12px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line); font-size: 14px; font-weight: 800; white-space: nowrap; opacity: 0; transform: translateY(-4px); transition: opacity 200ms ease, transform 200ms var(--ease-out); pointer-events: none; }
-.planet:hover .planetLabel, .planet:focus-visible .planetLabel { opacity: 1; transform: none; }
-.planet:hover, .planet:focus-visible { filter: brightness(1.15); }
 @media (max-width: 900px) {
   .heroGrid { grid-template-columns: 1fr; min-height: 0; }
-  .orbit { max-width: 480px; margin-top: 8px; }
+  .heroGrid > * { position: static; }
+  .heroGrid > :first-child { padding-top: 0; }
+  .heroArt { max-width: 480px; margin-bottom: 40px; }
 }
+@media (max-height: 700px) { .hero h1 { font-size: clamp(40px, 5.2vw, 72px); } }
+
+/* The layers are the projects. --sp (0 to 1) is scroll progress through the hero; --spread is how far
+   the layers are fanned (usually --sp, but 0 at Contact so they collapse into one stack).
+   --pitch and --yaw turn the whole scene; each section sets them. */
+.heroArt { position: relative; aspect-ratio: 1 / 1; max-width: 600px; margin-inline: auto; width: 100%; }
+.stage {
+  --px: 0; --py: 0; --sp: 0;
+  --spread: var(--sp);
+  --pitch: calc(62deg - var(--sp) * 26deg);
+  --yaw: calc(-38deg + var(--sp) * 24deg);
+  position: absolute; inset: 0; perspective: 1700px; pointer-events: none;
+}
+.stage.fixed { position: fixed; inset: auto; left: 0; top: 0; transform-origin: 0 0; z-index: 45; }
+.stage.docked { transition: transform 750ms var(--ease-out); }
+.stage[data-view="services"] { --pitch: 44deg; --yaw: 20deg; }
+.stage[data-view="work"] { --pitch: 40deg; --yaw: -16deg; }
+.stage[data-view="process"], .stage[data-view="about"] { --pitch: 46deg; --yaw: -4deg; }
+.stage[data-view="contact"] { --spread: 0; --pitch: 58deg; --yaw: -34deg; }
+
+.scene {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--pitch) - var(--py) * 6deg)) rotateZ(calc(var(--yaw) + var(--px) * 8deg));
+  transition: transform 520ms var(--ease-out);
+}
+.spin { position: relative; width: 74%; aspect-ratio: 16 / 10; transform-style: preserve-3d; }
+/* Ground shadow, kept below the lowest layer. */
+.spin::before { content: ""; position: absolute; inset: 6%; border-radius: 16px; background: rgba(94, 242, 180, 0.38); filter: blur(34px); transform: translateZ(calc(-120px * (0.28 + var(--spread) * 1.5) - 60px)); transition: transform 520ms var(--ease-out); }
+
+.plate {
+  --ox: 0px;
+  position: absolute; inset: 0; display: block; border-radius: 14px; pointer-events: auto; text-decoration: none; cursor: pointer;
+  background: var(--card); border: 2px solid rgba(238, 242, 255, 0.42);
+  transform-style: preserve-3d;
+  transform: translate3d(var(--ox), 0, calc(var(--z) * (0.28 + var(--spread) * 1.5)));
+  transition: transform 520ms var(--ease-out), opacity 400ms ease;
+  animation: spread 1200ms var(--ease-out) var(--d) backwards;
+}
+@keyframes spread { from { transform: translate3d(0, 0, 0); opacity: 0; } }
+/* Edge thickness: two dark slabs just under the face. */
+.plate::before, .plate::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; background: #2a3a7c; }
+.plate::before { transform: translateZ(-3px); }
+.plate::after { transform: translateZ(-7px); background: #17214e; }
+.plateImg { position: absolute; inset: 0; overflow: hidden; border-radius: 12px; background: var(--card); }
+.plateImg img { width: 100%; height: 100%; object-fit: cover; object-position: top left; transform: translate3d(calc(var(--px) * -9px), calc(var(--py) * -6px), 0) scale(1.07); transition: transform 380ms var(--ease-out); }
+/* A sheen that slides across the face as you move. */
+.glare { position: absolute; inset: 0; border-radius: 12px; pointer-events: none; transform: translateZ(1px); background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.5) 48%, transparent 66%); background-size: 260% 100%; background-position: calc(50% + var(--px) * 55% - var(--py) * 18%) 0; opacity: 0.55; mix-blend-mode: soft-light; }
+.plateName { position: absolute; left: 12px; bottom: 12px; padding: 4px 12px; border-radius: 999px; background: var(--card-2); color: var(--text); border: 1px solid var(--line); font-size: 15px; font-weight: 800; letter-spacing: -0.01em; transform: translateZ(26px); }
+.plate:first-child .plateName { background: var(--sun); color: var(--ink); border-color: var(--sun); }
+@media (hover: hover) and (pointer: fine) { .plate:hover { --ox: 54px; } }
+
+/* In Work the layer of the project being read slides out and the others recede. */
+.stage[data-view="work"][data-active="0"] .plate:nth-child(1),
+.stage[data-view="work"][data-active="1"] .plate:nth-child(2),
+.stage[data-view="work"][data-active="2"] .plate:nth-child(3) { --ox: 62px; }
+.stage[data-view="work"][data-active="0"] .plate:not(:nth-child(1)),
+.stage[data-view="work"][data-active="1"] .plate:not(:nth-child(2)),
+.stage[data-view="work"][data-active="2"] .plate:not(:nth-child(3)) { opacity: 0.5; }
+
 
 /* ---- Sections ---- */
 .section { padding-block: clamp(64px, 8vw, 120px); }
@@ -251,21 +293,22 @@ select.input { cursor: pointer; }
 .steps.reveal-pre { transform: none; }
 .steps.reveal-pre li { opacity: 0; transform: translateY(28px); }
 
-/* ---- Custom cursor (mouse only) ---- */
+/* ---- Custom cursor: a small light (mouse only) ---- */
 .cursorDot, .cursorRing { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; display: none; }
 .hasCursor .cursorDot, .hasCursor .cursorRing { display: block; }
-.cursorDot { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; mix-blend-mode: difference; transition: opacity 160ms ease; }
+.cursorDot { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #fff3d6; box-shadow: 0 0 12px 3px rgba(255, 206, 120, 0.95), 0 0 34px 10px rgba(255, 190, 90, 0.45); transition: opacity 160ms ease; }
 .cursorRing { width: 0; height: 0; transition: opacity 160ms ease; }
 .ringShape {
-  position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%;
-  border: 2px solid #fff; mix-blend-mode: difference;
+  position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%;
+  border: 1.5px solid rgba(255, 214, 140, 0.55);
+  background: radial-gradient(circle, rgba(255, 214, 140, 0.18), rgba(255, 214, 140, 0) 70%);
   display: grid; place-items: center; text-align: center;
   transition: transform 260ms var(--ease-out), background-color 200ms ease, border-color 200ms ease;
 }
 .ringLabel { font-size: 13px; font-weight: 800; color: var(--ink); opacity: 0; transition: opacity 160ms ease; }
-html[data-cursor="link"] .ringShape { transform: scale(1.5); background: rgba(255, 255, 255, 0.18); }
-html[data-cursor="view"] .ringShape { transform: scale(2.3); mix-blend-mode: normal; background: var(--sun); border-color: var(--sun); }
-html[data-cursor="view"] .ringLabel { opacity: 1; transform: scale(0.43); }
+html[data-cursor="link"] .ringShape { transform: scale(1.4); border-color: rgba(94, 242, 180, 0.8); background: radial-gradient(circle, rgba(94, 242, 180, 0.28), rgba(94, 242, 180, 0) 70%); }
+html[data-cursor="view"] .ringShape { transform: scale(2); background: var(--sun); border-color: var(--sun); }
+html[data-cursor="view"] .ringLabel { opacity: 1; transform: scale(0.5); }
 html[data-cursor="view"] .cursorDot { opacity: 0; }
 html[data-cursor="hidden"] .cursorDot, html[data-cursor="hidden"] .cursorRing { opacity: 0; }
 html[data-press] .ringShape { transform: scale(0.8); }
