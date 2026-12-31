@@ -251,7 +251,7 @@ function LightField() {
     root.style.setProperty("--ly", "-1000px");
     size();
     window.addEventListener("resize", size);
-    if (!reduce) window.addEventListener("scroll", onScroll, { passive: true });
+    if (!reduce && fine) window.addEventListener("scroll", onScroll, { passive: true });
     if (fine && !reduce) window.addEventListener("pointermove", onMove);
     return () => {
       window.removeEventListener("resize", size);
@@ -262,10 +262,7 @@ function LightField() {
   }, []);
 
   return (
-    <>
-      <canvas ref={ref} className="backdrop" aria-hidden="true" />
-      <div className="light" aria-hidden="true" />
-    </>
+    <canvas ref={ref} className="backdrop" aria-hidden="true" />
   );
 }
 
@@ -342,6 +339,10 @@ function HeroTitle({ text }: { text: string }) {
     const ro = new ResizeObserver(measure);
     ro.observe(h1);
     h1.classList.add("fx");
+    if (!fine) {
+      h1.style.setProperty("--bx", `${(0.45 * W - W * 1.2).toFixed(1)}px`);
+      return () => { ro.disconnect(); h1.classList.remove("fx"); };
+    }
 
     const frame = (now: number) => {
       raf = 0;
@@ -382,11 +383,21 @@ function HeroTitle({ text }: { text: string }) {
 
   return (
     <h1 id="hero-title" ref={ref} aria-label={text}>
+      <svg className="olDefs" width="0" height="0" aria-hidden="true" focusable="false">
+        <filter id="ol" x="-10%" y="-10%" width="120%" height="120%">
+          <feMorphology in="SourceAlpha" operator="erode" radius="2" result="er" />
+          <feComposite in="SourceGraphic" in2="er" operator="out" />
+        </filter>
+        <filter id="ols" x="-10%" y="-10%" width="120%" height="120%">
+          <feMorphology in="SourceAlpha" operator="erode" radius="1" result="er" />
+          <feComposite in="SourceGraphic" in2="er" operator="out" />
+        </filter>
+      </svg>
       {text.split(" ").map((word, wi, all) => (
         <span key={wi} aria-hidden="true">
           <span className="word">
             {Array.from(word).map((ch, ci) => (
-              <span key={ci} className="ch" style={{ "--i": n++ } as React.CSSProperties}>{ch}</span>
+              <span key={ci} className="ch" data-c={ch} style={{ "--i": n++ } as React.CSSProperties}>{ch}</span>
             ))}
           </span>
           {wi < all.length - 1 ? " " : ""}
@@ -423,7 +434,7 @@ function Hero({ t }: { t: Copy }) {
    if WebGL is unavailable. */
 const ORB_VERT = `
 attribute vec3 a0; attribute float aR;
-uniform float uTime, uAsp, uPx; uniform vec2 uMouse, uRot;
+uniform float uTime, uAsp, uPx, uHaze, uMax; uniform vec2 uMouse, uRot;
 varying vec3 vCol; varying float vA;
 void main(){
   float t = uTime, v = a0.y, k = a0.z;
@@ -457,9 +468,9 @@ void main(){
   float edge = 1.0 - smoothstep(0.0, 0.05, v);
   vCol = mix(base3, vec3(0.9, 1.0, 1.0), lit * 0.25);
   vA = (0.25 + 0.75 * (1.0 - v) + edge * 0.9) * shimmer * band * fade * 1.0 + lit * 0.25 * fade;
-  float haze = step(0.9, aR);
+  float haze = step(0.9, aR) * uHaze;
   vA *= mix(1.0, 0.22, haze);
-  gl_PointSize = max(1.8, uPx * 7.0 / zc * (0.6 + aR * 0.8) * (1.0 + lit * 0.5)) * mix(1.0, 9.0, haze);
+  gl_PointSize = min(uMax, max(1.8, uPx * 7.0 / zc * (0.6 + aR * 0.8) * (1.0 + lit * 0.5)) * mix(1.0, 9.0, haze));
 }`;
 const ORB_FRAG = `
 precision mediump float;
@@ -482,7 +493,8 @@ function Orb() {
     if (!gl) { setFallback(true); return; }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const N = window.innerWidth < 700 ? 45000 : 120000;
+    const mobile = window.innerWidth < 700 || !fine;
+    const N = mobile ? 15000 : 120000;
 
     const compile = (type: number, src: string) => { const o = gl.createShader(type)!; gl.shaderSource(o, src); gl.compileShader(o); return o; };
     const prog = gl.createProgram()!;
@@ -509,7 +521,7 @@ function Orb() {
     };
     feed("a0", A0, 3); feed("aR", AR, 1);
     const U = (n: string) => gl.getUniformLocation(prog, n);
-    const uTime = U("uTime"), uAsp = U("uAsp"), uPx = U("uPx"), uMouse = U("uMouse"), uRot = U("uRot");
+    const uTime = U("uTime"), uAsp = U("uAsp"), uPx = U("uPx"), uHaze = U("uHaze"), uMax = U("uMax"), uMouse = U("uMouse"), uRot = U("uRot");
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE);
 
@@ -517,21 +529,27 @@ function Orb() {
     let mx = 9, my = 9, tmx = 9, tmy = 9, rx = 0, ry = 0, trx = 0, try_ = 0;
     const t0 = performance.now();
     const size = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = mobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       const r = box.getBoundingClientRect();
-      w = Math.max(1, Math.round(r.width * dpr)); h = Math.max(1, Math.round(r.height * dpr));
+      const sc = mobile ? 0.6 : 1;
+      w = Math.max(1, Math.round(r.width * dpr * sc)); h = Math.max(1, Math.round(r.height * dpr * sc));
       canvas.width = w; canvas.height = h;
       gl.viewport(0, 0, w, h);
       if (reduce) frame(0);
     };
+    let lastDraw = 0;
     const frame = (now: number) => {
       raf = 0;
+      if (mobile && !reduce && now - lastDraw < 30) { raf = requestAnimationFrame(frame); return; }
+      lastDraw = now;
       const t = reduce ? 2 : (now - t0) / 1000;
       mx += (tmx - mx) * 0.12; my += (tmy - my) * 0.12;
       rx += (trx - rx) * 0.05; ry += (try_ - ry) * 0.05;
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform1f(uTime, t); gl.uniform1f(uAsp, w / h);
-      gl.uniform1f(uPx, 3.4 * dpr * Math.min(1.3, Math.max(0.7, w / dpr / 1400)));
+      gl.uniform1f(uPx, 3.4 * dpr * Math.min(1.3, Math.max(0.7, w / dpr / 1400)) * (mobile ? 1.9 : 1));
+      gl.uniform1f(uHaze, mobile ? 0 : 1);
+      gl.uniform1f(uMax, mobile ? 9 : 80);
       gl.uniform2f(uMouse, mx, my);
       gl.uniform2f(uRot, rx + Math.sin(t * 0.12) * 0.5, ry);
       gl.drawArrays(gl.POINTS, 0, N);

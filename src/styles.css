@@ -49,8 +49,6 @@ p { text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
 
 .backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-/* A soft light that follows the cursor over everything. */
-.light { position: fixed; inset: 0; z-index: 3; pointer-events: none; mix-blend-mode: screen; background: none; }
 main, .footer { position: relative; z-index: 1; }
 
 .wrap { width: min(var(--wrap), 100% - var(--gutter) * 2); margin-inline: auto; }
@@ -110,13 +108,22 @@ main, .footer { position: relative; z-index: 1; }
 .heroGrid { display: block; padding-block: clamp(40px, 6vh, 80px) clamp(40px, 8vh, 96px); }
 .heroGrid > div { max-width: 920px; }
 .lead, .meta { text-shadow: 0 2px 28px rgba(5, 8, 22, 0.75); }
-.hero h1 { position: relative; filter: drop-shadow(0 2px 22px rgba(5, 8, 22, 0.7)); font-size: clamp(54px, 9.4vw, 148px); letter-spacing: -0.055em; line-height: 0.9; max-width: 11ch; }
+.hero h1 { position: relative; filter: drop-shadow(0 2px 22px rgba(5, 8, 22, 0.7)); font-size: clamp(54px, 9.4vw, 148px); letter-spacing: -0.02em; line-height: 0.92; max-width: 11ch; }
 .word { display: inline-block; white-space: nowrap; }
 .ch { display: inline-block; padding: 0.1em 0.03em 0.14em; margin: -0.1em -0.03em -0.14em; translate: 0 var(--lift, 0px); transition: translate 220ms ease-out; animation: chIn 900ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 30ms + 150ms); }
 @keyframes chIn { from { opacity: 0; transform: translateY(0.35em); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
-.hero h1.fx .ch {
-  color: transparent; -webkit-background-clip: text; background-clip: text;
-  background-image: linear-gradient(100deg, #eef2ff 0%, #eef2ff 33%, #5ef2b4 41%, #37d2dc 47%, #6aa8ff 53%, #a98cff 59%, #ff8ad0 65%, #eef2ff 73%, #eef2ff 100%);
+/* Outline-only title. The real letter stays invisible (it holds the layout). ::before is the silhouette
+   in white, run through an SVG filter that keeps only its edge, so there are no stray inner lines. ::after
+   carries the soft aurora tint inside the letters. */
+.hero h1 .ch { position: relative; color: transparent; }
+.hero h1 .ch::before, .hero h1 .ch::after { content: attr(data-c); position: absolute; inset: 0; padding: inherit; pointer-events: none; }
+.hero h1 .ch::before { color: #eef2ff; filter: url(#ol); }
+.hero h1 .ch::after { color: transparent; }
+.olDefs { position: absolute; }
+@media (max-width: 700px) { .hero h1 .ch::before { filter: url(#ols); } }
+.hero h1.fx .ch::after {
+  -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(100deg, rgba(238, 242, 255, 0) 0%, rgba(238, 242, 255, 0) 33%, rgba(94, 242, 180, 0.6) 41%, rgba(55, 210, 220, 0.6) 47%, rgba(106, 168, 255, 0.6) 53%, rgba(169, 140, 255, 0.6) 59%, rgba(255, 138, 208, 0.6) 65%, rgba(238, 242, 255, 0) 73%, rgba(238, 242, 255, 0) 100%);
   background-size: var(--G, 3000px) 100%; background-repeat: repeat-x;
   background-position: calc(var(--bx, -1500px) - var(--x, 0px)) 0;
 }
