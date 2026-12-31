@@ -23,19 +23,21 @@ function initialLang(): Lang {
   return navigator.language.toLowerCase().startsWith("hr") ? "hr" : "en";
 }
 
-/* A short fake loader: the wordmark, a progress line in the aurora colours and swaying curtains, then
-   it fades out onto the live aurora and the hero title rises in. Skipped with reduced motion
+/* A short fake loader driven by the real aurora: while the progress line fills, the 3D aurora behind
+   it grows from nothing (curtains rise from the horizon and flow toward you), then the loader fades
+   out and the hero title rises in. Skipped with reduced motion
    (index.html only sets data-loading when motion is allowed). */
 function Loader({ out, onFilled }: { out: boolean; onFilled: () => void }) {
   const bar = useRef<HTMLElement>(null);
   const num = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    const T = 1300, t0 = performance.now();
+    const T = Number(new URLSearchParams(location.search).get("loaderMs")) || 1300, t0 = performance.now();
     let raf = 0;
     const f = (now: number) => {
       const k = Math.min(1, (now - t0) / T);
       const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      intro.p = e;
       if (bar.current) bar.current.style.transform = `scaleX(${e})`;
       if (num.current) num.current.textContent = String(Math.round(e * 100));
       if (k < 1) raf = requestAnimationFrame(f); else onFilled();
@@ -46,7 +48,6 @@ function Loader({ out, onFilled }: { out: boolean; onFilled: () => void }) {
 
   return (
     <div className={out ? "loader out" : "loader"} role="status" aria-label="Loading">
-      <span className="lc" /><span className="lc" /><span className="lc" />
       <div className="loaderIn">
         <p className="loaderMark">{brand.name}</p>
         <div className="loaderRow">
@@ -452,20 +453,24 @@ function Hero({ t }: { t: Copy }) {
    a little with the pointer, and the cursor is a light: points near it scatter and burn amber.
    Raw WebGL, additive points. Pauses off screen; one still frame for reduced motion; a CSS glow
    if WebGL is unavailable. */
+/* Intro progress, 0 to 1. The loader drives it; the aurora grows with it. 1 when there is no loader. */
+const intro = { p: typeof document !== "undefined" && document.documentElement.dataset.loading ? 0 : 1 };
+
 const ORB_VERT = `
 attribute vec3 a0; attribute float aR;
-uniform float uTime, uAsp, uPx, uHaze, uMax; uniform vec2 uMouse, uRot;
+uniform float uTime, uAsp, uPx, uHaze, uMax, uIntro; uniform vec2 uMouse, uRot;
 varying vec3 vCol; varying float vA;
 void main(){
   float t = uTime, v = a0.y, k = a0.z;
   // The curtains run from far away to the front, and slowly flow toward you.
-  float uu = fract(a0.x + t * 0.010);
+  float ei = uIntro * uIntro * (3.0 - 2.0 * uIntro);
+  float uu = fract(a0.x + t * 0.010 - (1.0 - ei) * (1.0 - ei) * 0.5);
   float zc = mix(30.0, 1.7, pow(uu, 0.62));
   float path = (k - 2.0) * 3.0 + sin(zc * 0.27 + k * 1.7 + t * 0.15) * 1.9 + sin(zc * 0.11 + k * 0.9 - t * 0.08) * 2.6;
   float base = -0.35 + sin(zc * 0.38 + k * 2.3 + t * 0.25) * 0.4;
   vec3 p;
   p.x = path + sin(v * 4.0 + zc * 0.8 - t * 0.9 + k) * 0.28 * v + sin(zc * 1.3 + t * 0.5) * 0.05;
-  p.y = base + v * 4.2;
+  p.y = base + v * 4.2 * mix(0.12, 1.0, ei);
   p.z = zc;
   p.x -= uRot.x; p.y -= uRot.y;
   vec2 s = p.xy / p.z * 1.7; s.x /= uAsp; s.y -= 0.3;
@@ -488,6 +493,7 @@ void main(){
   float edge = 1.0 - smoothstep(0.0, 0.05, v);
   vCol = mix(base3, vec3(0.9, 1.0, 1.0), lit * 0.25);
   vA = (0.25 + 0.75 * (1.0 - v) + edge * 0.9) * shimmer * band * fade * 1.0 + lit * 0.25 * fade;
+  vA *= smoothstep(0.0, 0.3, uIntro);
   float haze = step(0.9, aR) * uHaze;
   vA *= mix(1.0, 0.22, haze);
   gl_PointSize = min(uMax, max(1.8, uPx * 7.0 / zc * (0.6 + aR * 0.8) * (1.0 + lit * 0.5)) * mix(1.0, 9.0, haze));
@@ -541,7 +547,7 @@ function Orb() {
     };
     feed("a0", A0, 3); feed("aR", AR, 1);
     const U = (n: string) => gl.getUniformLocation(prog, n);
-    const uTime = U("uTime"), uAsp = U("uAsp"), uPx = U("uPx"), uHaze = U("uHaze"), uMax = U("uMax"), uMouse = U("uMouse"), uRot = U("uRot");
+    const uTime = U("uTime"), uAsp = U("uAsp"), uPx = U("uPx"), uHaze = U("uHaze"), uMax = U("uMax"), uIntro = U("uIntro"), uMouse = U("uMouse"), uRot = U("uRot");
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ONE, gl.ONE);
 
@@ -570,6 +576,7 @@ function Orb() {
       gl.uniform1f(uPx, 3.4 * dpr * Math.min(1.3, Math.max(0.7, w / dpr / 1400)) * (mobile ? 1.9 : 1));
       gl.uniform1f(uHaze, mobile ? 0 : 1);
       gl.uniform1f(uMax, mobile ? 9 : 80);
+      gl.uniform1f(uIntro, intro.p);
       gl.uniform2f(uMouse, mx, my);
       gl.uniform2f(uRot, rx + Math.sin(t * 0.12) * 0.5, ry);
       gl.drawArrays(gl.POINTS, 0, N);

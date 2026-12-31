@@ -292,14 +292,10 @@ html[data-loading] { overflow: hidden; }
 html[data-loading] .hero h1 .ch { animation-play-state: paused; }
 html[data-loading] .lead, html[data-loading] .actions, html[data-loading] .meta { opacity: 0; }
 .lead, .actions, .meta { transition: opacity 900ms ease 600ms; }
-.loader { position: fixed; inset: 0; z-index: 10000; background: var(--night); display: grid; place-items: center; overflow: hidden; transition: opacity 800ms ease; }
+.loader { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; overflow: hidden; background: radial-gradient(50% 38% at 50% 50%, rgba(5, 8, 22, 0.78), rgba(5, 8, 22, 0.2) 80%); transition: opacity 800ms ease; }
 .loader.out { opacity: 0; pointer-events: none; }
-.lc { position: absolute; bottom: -10%; width: 30vw; height: 85%; filter: blur(36px); opacity: 0; animation: lcIn 900ms ease forwards, sway 5s ease-in-out infinite alternate; background: linear-gradient(0deg, rgba(94, 242, 180, 0.55), rgba(55, 210, 220, 0.25) 45%, transparent 85%); }
-.lc:nth-child(1) { left: 4%; }
-.lc:nth-child(2) { left: 35%; animation-delay: 150ms, 0s; background: linear-gradient(0deg, rgba(169, 140, 255, 0.5), rgba(106, 168, 255, 0.25) 50%, transparent 85%); }
-.lc:nth-child(3) { left: 66%; animation-delay: 300ms, 0s; background: linear-gradient(0deg, rgba(55, 210, 220, 0.5), rgba(255, 138, 208, 0.22) 55%, transparent 88%); }
-@keyframes lcIn { to { opacity: 1; } }
-@keyframes sway { from { transform: translateX(-4vw) skewX(-4deg) scaleY(0.9); } to { transform: translateX(4vw) skewX(4deg) scaleY(1.05); } }
+html[data-loading] .nav { opacity: 0; }
+.nav { transition: opacity 700ms ease 500ms; }
 .loaderIn { position: relative; text-align: center; }
 .loaderMark { font-size: clamp(44px, 9vw, 112px); font-weight: 900; letter-spacing: -0.05em; line-height: 1; color: #eef2ff; }
 .loaderRow { display: flex; align-items: center; gap: 14px; width: min(280px, 70vw); margin: 24px auto 0; }
